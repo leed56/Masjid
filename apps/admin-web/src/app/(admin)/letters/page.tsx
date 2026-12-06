@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getActiveMasjidId } from '@/lib/active-masjid'
 import Link from 'next/link'
 
 const LETTER_TYPES = [
@@ -34,9 +35,9 @@ const LETTER_TYPES = [
 
 export default async function LettersPage() {
   const supabase = await createClient()
-  const { data: mu } = await supabase.from('masjid_users').select('masjid_id').eq('role','masjid_admin').maybeSingle()
-  const { data: masjid } = mu
-    ? await supabase.from('masjids').select('name, logo_url, letterhead_url, profile_complete').eq('id', mu.masjid_id).single()
+  const masjidId = await getActiveMasjidId()
+  const { data: masjid } = masjidId
+    ? await supabase.from('masjids').select('name, logo_url, letterhead_url, profile_complete').eq('id', masjidId).maybeSingle()
     : { data: null }
 
   const missingProfile = !masjid?.logo_url || !masjid?.letterhead_url

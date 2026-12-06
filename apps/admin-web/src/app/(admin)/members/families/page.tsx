@@ -19,7 +19,6 @@ export default async function FamiliesPage() {
         </div>
         <button
           id="add-family-btn"
-          onClick={() => {}}
           style={{ background: 'var(--color-primary-green)', color: 'white', border: 'none', borderRadius: 8, padding: '10px 20px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
         >
           + Add Family

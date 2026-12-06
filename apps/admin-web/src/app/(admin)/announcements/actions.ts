@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -166,7 +167,30 @@ async function sendPushNotification({
 
   await supabase.from('notifications').insert(notifRows)
 
-  // TODO: send to Expo Push API using stored push tokens
-  // This requires a push_tokens table and the Expo push endpoint
-  // Implemented in Phase 6 with the Edge Function
+  // Send to the Expo Push API using every registered token for this masjid
+  // (covers members + staff who installed the app). Uses the admin client
+  // because push_tokens is RLS-restricted to each token's owner.
+  const admin = createAdminClient()
+  const { data: tokens } = await admin
+    .from('push_tokens')
+    .select('token')
+    .eq('masjid_id', masjid_id)
+
+  const messages = (tokens ?? [])
+    .map(t => t.token as string)
+    .filter(tok => typeof tok === 'string' && tok.startsWith('ExponentPushToken'))
+    .map(tok => ({ to: tok, sound: 'default', title, body, data: { deep_link, category } }))
+
+  // Expo accepts up to 100 messages per request
+  for (let i = 0; i < messages.length; i += 100) {
+    try {
+      await fetch('https://exp.host/--/api/v2/push/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(messages.slice(i, i + 100)),
+      })
+    } catch {
+      // best-effort; don't fail the announcement if push delivery hiccups
+    }
+  }
 }

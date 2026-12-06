@@ -225,13 +225,9 @@ async function createReceipt(
   userId: string,
   masjid_id: string,
 ) {
-  // Get next sequence number for this masjid
-  const { count } = await supabase
-    .from('receipts')
-    .select('*', { count: 'exact', head: true })
-    .eq('masjid_id', masjid_id)
-
-  const receiptNumber = generateReceiptNumber('MH', (count ?? 0) + 1)
+  // Atomic, gap-free receipt number (RCP-YYYY-00001) — safe under concurrent approvals
+  const { data: rpcNumber } = await supabase.rpc('next_receipt_number', { p_masjid_id: masjid_id })
+  const receiptNumber = (rpcNumber as string) ?? generateReceiptNumber('MH', Date.now())
 
   const { data: receipt, error } = await supabase
     .from('receipts')

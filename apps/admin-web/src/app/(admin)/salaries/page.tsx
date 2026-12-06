@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
+import { getActiveMasjidId } from '@/lib/active-masjid'
 import Link from 'next/link'
 import { formatLKR } from '@masjidhub/utils'
 import { MONTH_NAMES } from '@masjidhub/config'
@@ -19,15 +21,16 @@ export default async function SalariesPage({
   searchParams,
 }: { searchParams: { year?: string; month?: string } }) {
   const supabase = await createClient()
+  const mid   = await getActiveMasjidId()
   const now   = new Date()
   const year  = Number(searchParams.year  ?? now.getFullYear())
   const month = Number(searchParams.month ?? now.getMonth() + 1)
 
   const [{ data: staff }, { data: salaries }, { data: masjids }, { data: funds }] = await Promise.all([
-    supabase.from('staff').select('*').eq('status', 'active').order('role'),
-    supabase.from('staff_salaries').select('*').eq('year', year).eq('month', month),
-    supabase.from('masjids').select('id, name').eq('status', 'active'),
-    supabase.from('funds').select('id, name, masjid_id').eq('status', 'active'),
+    supabase.from('staff').select('*').eq('masjid_id', mid).eq('status', 'active').order('role'),
+    supabase.from('staff_salaries').select('*').eq('masjid_id', mid).eq('year', year).eq('month', month),
+    getMyMasjids('id, name'),
+    supabase.from('funds').select('id, name, masjid_id').eq('masjid_id', mid).eq('status', 'active'),
   ])
 
   const paidIds = new Set((salaries ?? []).filter(s => s.paid).map(s => s.staff_id))
@@ -38,8 +41,11 @@ export default async function SalariesPage({
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>Salaries — {monthLabel}</h1>
+      <div className="prm-head">
+        <div>
+          <div className="prm-eyebrow">Payroll</div>
+          <h1 className="prm-title">Salaries · {monthLabel}</h1>
+        </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <MonthNav year={year} month={month} />
           <Link href="/salaries/staff/add" style={actionBtn}>+ Add Staff</Link>
@@ -47,7 +53,7 @@ export default async function SalariesPage({
       </div>
 
       {/* Summary */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 24 }}>
+      <div className="grid-3" style={{ marginBottom: 24 }}>
         <StatCard label="Total Staff"     value={(staff ?? []).length}   color="var(--color-deep-teal)" />
         <StatCard label="Paid This Month" value={paidIds.size}           color="var(--color-success)" />
         <StatCard label="Total Paid (LKR)"value={formatLKR(totalPaid)}   color="var(--color-primary-green)" />
@@ -137,8 +143,8 @@ function MonthNav({ year, month }: { year: number; month: number }) {
 
 function StatCard({ label, value, color }: { label: string; value: string | number; color: string }) {
   return (
-    <div style={{ background: 'white', borderRadius: 12, padding: '16px 20px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)', borderTop: `4px solid ${color}` }}>
-      <div style={{ fontSize: 22, fontWeight: 700, color }}>{value}</div>
+    <div className="dash-kpi" style={{ borderTop: `3px solid ${color}` }}>
+      <div style={{ fontSize: 24, fontWeight: 800, color, letterSpacing: '-0.3px' }}>{value}</div>
       <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 4 }}>{label}</div>
     </div>
   )

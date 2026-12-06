@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -56,24 +57,42 @@ export async function saveSetupStep(step: number, formData: FormData) {
   }
 
   if (step === 4) {
+    const admin = createAdminClient()
+    const allowedImgs = new Set(['png', 'jpg', 'jpeg', 'webp'])
+    const allowedLh   = new Set(['png', 'jpg', 'jpeg', 'webp', 'pdf'])
+    const maxBytes    = 5 * 1024 * 1024
+
     // Handle logo upload
     const logoFile = formData.get('logo') as File
     if (logoFile && logoFile.size > 0) {
-      const ext  = logoFile.name.split('.').pop()
+      if (logoFile.size > maxBytes) throw new Error('Logo is too large (max 5 MB).')
+      const ext  = (logoFile.name.split('.').pop() || '').toLowerCase()
+      if (!allowedImgs.has(ext)) throw new Error('Invalid logo type. Allowed: png, jpg, jpeg, webp.')
       const path = `${masjid_id}/logo.${ext}`
-      await supabase.storage.from('masjid-logos').upload(path, logoFile, { upsert: true })
-      const { data: { publicUrl } } = supabase.storage.from('masjid-logos').getPublicUrl(path)
-      updates.logo_url = publicUrl
+      const buf  = Buffer.from(await logoFile.arrayBuffer())
+      const { error: upErr } = await admin.storage
+        .from('masjid-logos')
+        .upload(path, buf, { upsert: true, contentType: ext === 'jpg' ? 'image/jpeg' : `image/${ext}` })
+      if (upErr) throw new Error(`Logo upload failed: ${upErr.message}`)
+      const { data: { publicUrl } } = admin.storage.from('masjid-logos').getPublicUrl(path)
+      updates.logo_url = `${publicUrl}?v=${Date.now()}`
     }
 
     // Handle letterhead upload
     const lhFile = formData.get('letterhead') as File
     if (lhFile && lhFile.size > 0) {
-      const ext  = lhFile.name.split('.').pop()
+      if (lhFile.size > maxBytes) throw new Error('Letterhead is too large (max 5 MB).')
+      const ext  = (lhFile.name.split('.').pop() || '').toLowerCase()
+      if (!allowedLh.has(ext)) throw new Error('Invalid letterhead type. Allowed: png, jpg, jpeg, webp, pdf.')
       const path = `${masjid_id}/letterhead.${ext}`
-      await supabase.storage.from('masjid-logos').upload(path, lhFile, { upsert: true })
-      const { data: { publicUrl } } = supabase.storage.from('masjid-logos').getPublicUrl(path)
-      updates.letterhead_url = publicUrl
+      const buf  = Buffer.from(await lhFile.arrayBuffer())
+      const contentType = ext === 'pdf' ? 'application/pdf' : ext === 'jpg' ? 'image/jpeg' : `image/${ext}`
+      const { error: upErr } = await admin.storage
+        .from('masjid-logos')
+        .upload(path, buf, { upsert: true, contentType })
+      if (upErr) throw new Error(`Letterhead upload failed: ${upErr.message}`)
+      const { data: { publicUrl } } = admin.storage.from('masjid-logos').getPublicUrl(path)
+      updates.letterhead_url = `${publicUrl}?v=${Date.now()}`
     }
   }
 

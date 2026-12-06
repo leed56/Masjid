@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getActiveMasjidId } from '@/lib/active-masjid'
 import Link from 'next/link'
 import { formatDate, formatLKR } from '@masjidhub/utils'
 
@@ -8,10 +9,12 @@ export default async function PaymentsPage({
   searchParams: { status?: string; method?: string }
 }) {
   const supabase = await createClient()
+  const mid = await getActiveMasjidId()
 
   let query = supabase
     .from('payments')
-    .select('*, members(full_name, member_code), funds(name), receipts(receipt_number)')
+    .select('*, members(full_name, member_code), funds(name), receipts!payments_receipt_fk(receipt_number)')
+    .eq('masjid_id', mid)
     .order('created_at', { ascending: false })
     .limit(100)
 
@@ -22,8 +25,11 @@ export default async function PaymentsPage({
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>Payments</h1>
+      <div className="prm-head">
+        <div>
+          <div className="prm-eyebrow">Income</div>
+          <h1 className="prm-title">Payments</h1>
+        </div>
         <Link href="/payments/collect" style={actionBtn}>+ Record Payment</Link>
       </div>
 
@@ -40,22 +46,22 @@ export default async function PaymentsPage({
         ))}
       </div>
 
-      <div style={{ background: 'white', borderRadius: 12, boxShadow: '0 1px 4px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+      <div className="dash-card table-wrap" style={{ padding: 0 }}>
+        <table className="prm-table">
           <thead>
-            <tr style={{ background: 'var(--color-light-cream)' }}>
+            <tr>
               {['Date','Member','Fund','Amount','Method','Status','Receipt','Action'].map(h => (
-                <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 13, color: 'var(--color-text-secondary)', fontWeight: 600 }}>{h}</th>
+                <th key={h} className="prm-th">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {(payments ?? []).map((p, i) => {
+            {(payments ?? []).map((p) => {
               const member  = p.members  as { full_name: string; member_code: string } | null
               const fund    = p.funds    as { name: string } | null
               const receipt = p.receipts as { receipt_number: string } | null
               return (
-                <tr key={p.id} style={{ borderTop: i > 0 ? '1px solid var(--color-neutral-light)' : undefined }}>
+                <tr key={p.id}>
                   <td style={td}>{formatDate(p.payment_date)}</td>
                   <td style={td}>
                     <div style={{ fontWeight: 500 }}>{member?.full_name}</div>

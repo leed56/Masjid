@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
 import Link from 'next/link'
 import { formatLKR, formatDate } from '@masjidhub/utils'
 import { MONTH_NAMES } from '@masjidhub/config'
@@ -14,7 +15,7 @@ export default async function ReportsPage({
   const year        = Number(searchParams.year  ?? now.getFullYear())
   const month       = Number(searchParams.month ?? now.getMonth() + 1)
 
-  const { data: masjids } = await supabase.from('masjids').select('id, name').eq('status', 'active')
+  const { data: masjids } = await getMyMasjids('id, name')
   const masjidId = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
 
   // ── data per report type ──────────────────────────────────────────────────
@@ -122,8 +123,11 @@ export default async function ReportsPage({
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>Reports</h1>
+      <div className="prm-head">
+        <div>
+          <div className="prm-eyebrow">Insights</div>
+          <h1 className="prm-title">Reports</h1>
+        </div>
         <a href={csvHref} style={exportBtn}>⬇ Export CSV</a>
       </div>
 

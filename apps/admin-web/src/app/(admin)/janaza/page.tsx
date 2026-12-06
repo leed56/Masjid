@@ -1,21 +1,25 @@
 import { createClient } from '@/lib/supabase/server'
+import { getActiveMasjidId } from '@/lib/active-masjid'
 import Link from 'next/link'
 import { formatDate } from '@masjidhub/utils'
 
 export default async function JanazaPage() {
   const supabase = await createClient()
+  const mid = await getActiveMasjidId()
 
   const { data: announcements } = await supabase
     .from('janaza_announcements')
     .select('*')
+    .eq('masjid_id', mid)
     .order('janaza_time', { ascending: false })
     .limit(50)
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+      <div className="prm-head">
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700 }}>Janaza Announcements</h1>
+          <div className="prm-eyebrow">Community</div>
+          <h1 className="prm-title">Janaza Announcements</h1>
           <p style={{ fontSize: 14, color: 'var(--color-text-secondary)', marginTop: 2 }}>Inna lillahi wa inna ilayhi raji'un</p>
         </div>
         <Link href="/janaza/add" style={addBtn}>+ Janaza Notice</Link>
@@ -28,7 +32,7 @@ export default async function JanazaPage() {
           </div>
         )}
         {(announcements ?? []).map(j => (
-          <div key={j.id} style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)', borderLeft: '4px solid var(--color-deep-teal)' }}>
+          <div key={j.id} className="dash-card" style={{ borderLeft: '4px solid var(--color-deep-teal)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
                 <div style={{ fontWeight: 700, fontSize: 16 }}>{j.deceased_name}</div>

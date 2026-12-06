@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
 import Link from 'next/link'
 import { formatDate, formatLKR } from '@masjidhub/utils'
 import { approveExpense, softDeleteExpense } from './actions'
@@ -45,7 +46,7 @@ export default async function ExpensesPage({
   const [{ data: expenses }, { data: funds }, { data: masjids }] = await Promise.all([
     query,
     supabase.from('funds').select('id, name, masjid_id').eq('status', 'active'),
-    supabase.from('masjids').select('id, name').eq('status', 'active'),
+    getMyMasjids('id, name'),
   ])
 
   const totalApproved = (expenses ?? [])
@@ -56,13 +57,16 @@ export default async function ExpensesPage({
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>Expenses</h1>
+      <div className="prm-head">
+        <div>
+          <div className="prm-eyebrow">Outflow</div>
+          <h1 className="prm-title">Expenses</h1>
+        </div>
         <Link href="/expenses/add" style={actionBtn}>+ Add Expense</Link>
       </div>
 
       {/* Summary */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 24 }}>
+      <div className="grid-3" style={{ marginBottom: 24 }}>
         <StatCard label="Total Approved (LKR)" value={formatLKR(totalApproved)} color="var(--color-danger)" />
         <StatCard label="Pending Approval"      value={pendingCount}             color="var(--color-warning)" />
         <StatCard label="All Expenses"          value={(expenses ?? []).length}  color="var(--color-deep-teal)" />
@@ -75,12 +79,12 @@ export default async function ExpensesPage({
         ))}
       </div>
 
-      <div style={{ background: 'white', borderRadius: 12, boxShadow: '0 1px 4px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+      <div className="dash-card table-wrap" style={{ padding: 0 }}>
+        <table className="prm-table" style={{ minWidth: 760 }}>
           <thead>
-            <tr style={{ background: 'var(--color-light-cream)' }}>
+            <tr>
               {['Date','Category','Fund','Amount','Paid To','Status','Bill','Actions'].map(h => (
-                <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 13, color: 'var(--color-text-secondary)', fontWeight: 600 }}>{h}</th>
+                <th key={h} className="prm-th">{h}</th>
               ))}
             </tr>
           </thead>
@@ -131,8 +135,8 @@ export default async function ExpensesPage({
 
 function StatCard({ label, value, color }: { label: string; value: string | number; color: string }) {
   return (
-    <div style={{ background: 'white', borderRadius: 12, padding: '16px 20px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)', borderTop: `4px solid ${color}` }}>
-      <div style={{ fontSize: 22, fontWeight: 700, color }}>{value}</div>
+    <div className="dash-kpi" style={{ borderTop: `3px solid ${color}` }}>
+      <div style={{ fontSize: 24, fontWeight: 800, color, letterSpacing: '-0.3px' }}>{value}</div>
       <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 4 }}>{label}</div>
     </div>
   )

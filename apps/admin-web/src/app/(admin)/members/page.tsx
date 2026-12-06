@@ -1,81 +1,214 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import type { Member } from '@masjidhub/types'
-import { formatDate } from '@masjidhub/utils'
+import { WELFARE_CATEGORIES } from '@/components/members/welfare-categories'
+import { getActiveMasjidId } from '@/lib/active-masjid'
 
-export default async function MembersPage() {
-  const supabase = await createClient()
-  const { data: members, error } = await supabase
+export default async function MembersPage({
+  searchParams,
+}: { searchParams: { area?: string; welfare?: string } }) {
+  const supabase      = await createClient()
+  const masjidId      = await getActiveMasjidId()
+  const areaFilter    = searchParams.area    ?? 'all'
+  const welfareFilter = searchParams.welfare ?? ''
+
+  const { data: areas } = await supabase
+    .from('masjid_areas').select('id, name').eq('masjid_id', masjidId).order('sort_order')
+
+  let query = supabase
     .from('members')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(100)
+    .select('id, member_code, full_name, phone, monthly_fee_amount, status, area_id, house_no, building_name, welfare_categories, masjid_areas(name)')
+    .eq('masjid_id', masjidId)
+    .order('house_no')
 
-  if (error) return <p style={{ color: 'var(--color-danger)' }}>Failed to load members.</p>
+  if (areaFilter !== 'all' && areaFilter !== 'unassigned') query = query.eq('area_id', areaFilter)
+  if (areaFilter === 'unassigned') query = query.is('area_id', null)
+  if (welfareFilter) query = query.contains('welfare_categories', [welfareFilter])
+
+  const { data: members } = await query.limit(300)
+
+  // Count per area for badges
+  const { data: allMembersRaw } = await supabase
+    .from('members').select('area_id, welfare_categories').eq('masjid_id', masjidId).eq('status', 'active')
+
+  const areaCountMap: Record<string, number> = {}
+  const welfareCountMap: Record<string, number> = {}
+  for (const m of allMembersRaw ?? []) {
+    if (m.area_id) areaCountMap[m.area_id] = (areaCountMap[m.area_id] ?? 0) + 1
+    for (const cat of (m.welfare_categories ?? []) as string[]) {
+      welfareCountMap[cat] = (welfareCountMap[cat] ?? 0) + 1
+    }
+  }
+
+  const totalWelfare = Object.values(welfareCountMap).reduce((a, b) => a + b, 0)
 
   return (
     <div>
       {/* Sub-nav */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
         {[
-          { href: '/members',          label: 'All Members' },
-          { href: '/members/fees',     label: 'Monthly Fees' },
-          { href: '/members/unpaid',   label: 'Unpaid' },
-          { href: '/members/families', label: 'Families' },
+          { href: '/members',                  label: 'All Members' },
+          { href: '/members/fees',             label: 'Monthly Fees' },
+          { href: '/members/unpaid',           label: 'Unpaid' },
+          { href: '/members/families',         label: 'Families' },
+          { href: '/members/collector-sheet',  label: '🖨 Collector Sheet' },
+          { href: '/members/welfare-report',   label: '🤲 Welfare Report' },
+          { href: '/members/import',           label: '↑ Import CSV' },
         ].map(item => (
-          <Link key={item.href} href={item.href} style={{ padding: '6px 14px', borderRadius: 8, fontSize: 13, fontWeight: 600, background: 'white', border: '1px solid var(--color-neutral-light)', textDecoration: 'none', color: 'var(--color-text-primary)' }}>
+          <Link key={item.href} href={item.href}
+            style={{ padding: '6px 14px', borderRadius: 8, fontSize: 13, fontWeight: 600, background: 'white', border: '1px solid var(--color-neutral-light)', textDecoration: 'none', color: 'var(--color-text-primary)' }}>
             {item.label}
           </Link>
         ))}
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>Members</h1>
-        <a
-          href="/members/add"
-          style={{
-            background: 'var(--color-primary-green)',
-            color: 'white',
-            padding: '10px 20px',
-            borderRadius: 8,
-            textDecoration: 'none',
-            fontSize: 14,
-            fontWeight: 600,
-          }}
-        >
-          + Add Member
-        </a>
+      <div className="prm-head">
+        <div>
+          <div className="prm-eyebrow">Community</div>
+          <h1 className="prm-title">Members <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text-secondary)' }}>· {(allMembersRaw ?? []).length} active</span></h1>
+        </div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <Link href="/settings/areas" style={settingsBtn}>⚙ Manage Areas</Link>
+          <Link href="/members/add"    style={addBtn}>+ Add Member</Link>
+        </div>
       </div>
 
-      <div style={{ background: 'white', borderRadius: 12, boxShadow: '0 1px 4px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+      {/* Welfare filter — always visible so board can quickly find those who need attention */}
+      {totalWelfare > 0 && (
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
+            Welfare & Support
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Link href={areaFilter !== 'all' ? `/members?area=${areaFilter}` : '/members'}
+              style={{ ...welfareTab, background: !welfareFilter ? '#1a7a4a' : 'white', color: !welfareFilter ? 'white' : '#1a7a4a', borderColor: '#86efac' }}>
+              All Members
+            </Link>
+            {WELFARE_CATEGORIES.map(cat => {
+              const count = welfareCountMap[cat.value] ?? 0
+              if (!count) return null
+              const active = welfareFilter === cat.value
+              return (
+                <Link key={cat.value}
+                  href={`/members?welfare=${cat.value}${areaFilter !== 'all' ? `&area=${areaFilter}` : ''}`}
+                  style={{ ...welfareTab, background: active ? cat.badge.text : cat.badge.bg, color: active ? 'white' : cat.badge.text, borderColor: cat.badge.text }}>
+                  {cat.icon} {cat.label}
+                  <span style={{ background: active ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.1)', padding: '1px 6px', borderRadius: 999, fontSize: 11, fontWeight: 700, marginLeft: 4 }}>
+                    {count}
+                  </span>
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Area filter tabs */}
+      {(areas ?? []).length > 0 && (
+        <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
+          <Link href={welfareFilter ? `/members?welfare=${welfareFilter}` : '/members'}
+            style={{ ...areaTab, background: areaFilter === 'all' ? 'var(--color-deep-teal)' : 'white', color: areaFilter === 'all' ? 'white' : 'var(--color-text-secondary)' }}>
+            All Areas
+            <span style={{ ...countBadge, background: areaFilter === 'all' ? 'rgba(255,255,255,0.25)' : 'var(--color-neutral-light)' }}>
+              {(allMembersRaw ?? []).length}
+            </span>
+          </Link>
+          {(areas ?? []).map(a => {
+            const active = areaFilter === a.id
+            const href   = welfareFilter ? `/members?area=${a.id}&welfare=${welfareFilter}` : `/members?area=${a.id}`
+            return (
+              <Link key={a.id} href={href}
+                style={{ ...areaTab, background: active ? 'var(--color-deep-teal)' : 'white', color: active ? 'white' : 'var(--color-text-secondary)' }}>
+                {a.name}
+                {areaCountMap[a.id] ? (
+                  <span style={{ ...countBadge, background: active ? 'rgba(255,255,255,0.25)' : 'var(--color-neutral-light)' }}>
+                    {areaCountMap[a.id]}
+                  </span>
+                ) : null}
+              </Link>
+            )
+          })}
+          <Link href={welfareFilter ? `/members?area=unassigned&welfare=${welfareFilter}` : '/members?area=unassigned'}
+            style={{ ...areaTab, background: areaFilter === 'unassigned' ? '#d97706' : 'white', color: areaFilter === 'unassigned' ? 'white' : '#d97706', borderColor: '#fcd34d' }}>
+            Unassigned
+          </Link>
+        </div>
+      )}
+
+      {/* No areas hint */}
+      {(areas ?? []).length === 0 && (
+        <div style={{ background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: 10, padding: 14, marginBottom: 20, fontSize: 13, color: '#92400e' }}>
+          ⚠ No areas set up yet.{' '}
+          <Link href="/settings/areas" style={{ color: '#92400e', fontWeight: 700 }}>Set up your areas →</Link>
+        </div>
+      )}
+
+      {/* Active filter summary */}
+      {(welfareFilter || areaFilter !== 'all') && (
+        <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 8, padding: '8px 14px', marginBottom: 16, fontSize: 13, color: '#166534', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>
+            Showing {(members ?? []).length} member{(members ?? []).length !== 1 ? 's' : ''}
+            {welfareFilter && <> · <strong>{WELFARE_CATEGORIES.find(c => c.value === welfareFilter)?.label}</strong></>}
+            {areaFilter !== 'all' && areaFilter !== 'unassigned' && <> · area <strong>{(areas ?? []).find(a => a.id === areaFilter)?.name}</strong></>}
+          </span>
+          <Link href="/members" style={{ fontSize: 12, color: '#166534', fontWeight: 700 }}>Clear filters</Link>
+        </div>
+      )}
+
+      {/* Members table */}
+      <div className="dash-card table-wrap" style={{ padding: 0 }}>
+        <table className="prm-table">
           <thead>
-            <tr style={{ background: 'var(--color-light-cream)', textAlign: 'left' }}>
-              {['Code','Name','Phone','Area','Fee (LKR)','Status','Registered'].map(h => (
-                <th key={h} style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--color-text-secondary)', fontSize: 13 }}>{h}</th>
+            <tr>
+              {['Code', 'Name', 'Welfare', 'Area', 'Location', 'Phone', 'Status'].map(h => (
+                <th key={h} className="prm-th">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {(members as Member[]).map((m, i) => (
-              <tr key={m.id} style={{ borderTop: i > 0 ? '1px solid var(--color-neutral-light)' : undefined }}>
-                <td style={td}>{m.member_code}</td>
-                <td style={{ ...td, fontWeight: 500 }}>
-                  <Link href={`/members/${m.id}`} style={{ color: 'var(--color-primary-green)', textDecoration: 'none' }}>{m.full_name}</Link>
-                </td>
-                <td style={td}>{m.phone ?? '—'}</td>
-                <td style={td}>{m.area}</td>
-                <td style={td}>{m.monthly_fee_amount.toLocaleString()}</td>
-                <td style={td}>
-                  <StatusBadge status={m.status} />
-                </td>
-                <td style={td}>{formatDate(m.registered_date)}</td>
-              </tr>
-            ))}
-            {members?.length === 0 && (
+            {(members ?? []).map((m) => {
+              const area     = m.masjid_areas as { name: string } | null
+              const location = [m.house_no, m.building_name].filter(Boolean).join(', ')
+              const cats     = (m.welfare_categories ?? []) as string[]
+              return (
+                <tr key={m.id}>
+                  <td style={td}><span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{m.member_code}</span></td>
+                  <td style={{ ...td, fontWeight: 600 }}>
+                    <Link href={`/members/${m.id}`} style={{ color: 'var(--color-primary-green)', textDecoration: 'none' }}>{m.full_name}</Link>
+                  </td>
+                  <td style={td}>
+                    {cats.length > 0 ? (
+                      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                        {cats.map(c => {
+                          const cat = WELFARE_CATEGORIES.find(x => x.value === c)
+                          if (!cat) return null
+                          return (
+                            <span key={c} title={cat.description}
+                              style={{ background: cat.badge.bg, color: cat.badge.text, padding: '2px 7px', borderRadius: 999, fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                              {cat.icon} {cat.label}
+                            </span>
+                          )
+                        })}
+                      </div>
+                    ) : <span style={{ color: '#d1d5db', fontSize: 11 }}>—</span>}
+                  </td>
+                  <td style={td}>
+                    {area
+                      ? <span style={{ background: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700 }}>{area.name}</span>
+                      : <span style={{ color: '#d97706', fontSize: 11 }}>—</span>
+                    }
+                  </td>
+                  <td style={{ ...td, fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                    {location || '—'}
+                  </td>
+                  <td style={{ ...td, color: 'var(--color-text-secondary)', fontSize: 13 }}>{m.phone ?? '—'}</td>
+                  <td style={td}><StatusBadge status={m.status} /></td>
+                </tr>
+              )
+            })}
+            {(members ?? []).length === 0 && (
               <tr>
-                <td colSpan={7} style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-secondary)' }}>
-                  No members yet. Add your first member.
+                <td colSpan={7} style={{ padding: 48, textAlign: 'center', color: 'var(--color-text-secondary)' }}>
+                  No members found for the selected filters.
                 </td>
               </tr>
             )}
@@ -86,33 +219,21 @@ export default async function MembersPage() {
   )
 }
 
-const td: React.CSSProperties = { padding: '12px 16px', color: 'var(--color-text-primary)' }
-
 function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    active: '#dcfce7',
-    inactive: '#f3f4f6',
-    exempted: '#fef3c7',
-    deceased: '#fee2e2',
-    moved: '#e0f2fe',
+  const map: Record<string, [string, string]> = {
+    active:   ['#dcfce7', '#166534'],
+    inactive: ['#f3f4f6', '#6b7280'],
+    exempted: ['#fef3c7', '#92400e'],
+    deceased: ['#fee2e2', '#991b1b'],
+    moved:    ['#e0f2fe', '#0369a1'],
   }
-  const text: Record<string, string> = {
-    active: '#166534',
-    inactive: '#6b7280',
-    exempted: '#92400e',
-    deceased: '#991b1b',
-    moved: '#0369a1',
-  }
-  return (
-    <span style={{
-      background: colors[status] ?? '#f3f4f6',
-      color: text[status] ?? '#374151',
-      padding: '2px 10px',
-      borderRadius: 999,
-      fontSize: 12,
-      fontWeight: 600,
-    }}>
-      {status}
-    </span>
-  )
+  const [bg, color] = map[status] ?? ['#f3f4f6', '#374151']
+  return <span style={{ background: bg, color, padding: '2px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600 }}>{status}</span>
 }
+
+const td: React.CSSProperties       = { padding: '11px 14px', verticalAlign: 'middle' }
+const areaTab: React.CSSProperties  = { padding: '6px 14px', borderRadius: 20, fontSize: 13, fontWeight: 600, textDecoration: 'none', border: '1px solid var(--color-neutral-light)', display: 'flex', alignItems: 'center', gap: 6 }
+const welfareTab: React.CSSProperties = { padding: '5px 12px', borderRadius: 20, fontSize: 12, fontWeight: 700, textDecoration: 'none', border: '1px solid', display: 'flex', alignItems: 'center', gap: 4 }
+const countBadge: React.CSSProperties = { fontSize: 11, padding: '1px 6px', borderRadius: 999, fontWeight: 700 }
+const addBtn: React.CSSProperties    = { background: 'var(--color-primary-green)', color: 'white', padding: '9px 18px', borderRadius: 8, textDecoration: 'none', fontSize: 13, fontWeight: 600 }
+const settingsBtn: React.CSSProperties = { background: 'white', color: 'var(--color-text-secondary)', border: '1px solid var(--color-neutral-light)', padding: '9px 14px', borderRadius: 8, textDecoration: 'none', fontSize: 13 }

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getActiveMasjidId } from '@/lib/active-masjid'
 import Link from 'next/link'
 import { formatDate } from '@masjidhub/utils'
 import { updateAnnouncementStatus } from './actions'
@@ -26,12 +27,14 @@ export default async function AnnouncementsPage({
   searchParams: { category?: string; status?: string }
 }) {
   const supabase     = await createClient()
+  const mid          = await getActiveMasjidId()
   const category     = searchParams.category ?? 'all'
   const statusFilter = searchParams.status ?? ''
 
   let query = supabase
     .from('announcements')
     .select('id, title, category, audience, priority, status, publish_at, expires_at, created_at, image_url, masjid_id')
+    .eq('masjid_id', mid)
     .order('created_at', { ascending: false })
 
   if (category !== 'all') query = query.eq('category', category)
@@ -41,8 +44,11 @@ export default async function AnnouncementsPage({
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>Announcements</h1>
+      <div className="prm-head">
+        <div>
+          <div className="prm-eyebrow">Updates</div>
+          <h1 className="prm-title">Announcements</h1>
+        </div>
         <Link href="/announcements/add" style={addBtn}>+ New Announcement</Link>
       </div>
 

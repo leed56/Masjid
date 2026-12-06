@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
 import Link from 'next/link'
 import { formatLKR, formatDate } from '@masjidhub/utils'
 import { createJummaProgram, markFeePaid } from './actions'
@@ -7,7 +8,7 @@ export default async function JummaPage({
   searchParams,
 }: { searchParams: { masjid_id?: string } }) {
   const supabase = await createClient()
-  const { data: masjids } = await supabase.from('masjids').select('id, name').eq('status', 'active')
+  const { data: masjids } = await getMyMasjids('id, name')
   const { data: funds }   = await supabase.from('funds').select('id, name, masjid_id').eq('status', 'active')
   const masjidId = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
 
@@ -21,7 +22,7 @@ export default async function JummaPage({
   const unpaidTotal = (programs ?? []).filter(p => !p.fee_paid).reduce((s, p) => s + (p.fee_amount ?? 0), 0)
   const paidTotal   = (programs ?? []).filter(p =>  p.fee_paid).reduce((s, p) => s + (p.fee_amount ?? 0), 0)
 
-  // Next Friday
+  // Next Friday (for the add-form default)
   const today  = new Date()
   const day    = today.getDay()
   const diff   = (5 - day + 7) % 7 || 7
@@ -29,23 +30,31 @@ export default async function JummaPage({
   nextFri.setDate(today.getDate() + diff)
   const nextFriStr = nextFri.toISOString().split('T')[0]
 
+  // This Friday (includes today if it's Friday) + the following Friday — for the khateeb panel
+  const thisFri = new Date(today)
+  thisFri.setDate(today.getDate() + ((5 - day + 7) % 7))
+  const thisFriStr = thisFri.toISOString().split('T')[0]
+  const followFri = new Date(thisFri)
+  followFri.setDate(thisFri.getDate() + 7)
+  const followFriStr = followFri.toISOString().split('T')[0]
+  const progByDate = (d: string) => (programs ?? []).find(p => p.jumma_date === d)
+
   return (
     <div>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 24 }}>Jumma Guest Moulavi</h1>
-
-      {/* Masjid selector */}
-      {(masjids ?? []).length > 1 && (
-        <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-          {(masjids ?? []).map(m => (
-            <a key={m.id} href={`/jumma?masjid_id=${m.id}`}
-              style={{ padding: '6px 14px', borderRadius: 20, fontSize: 13, fontWeight: 500, textDecoration: 'none', background: masjidId === m.id ? 'var(--color-deep-teal)' : 'white', color: masjidId === m.id ? 'white' : 'var(--color-text-secondary)', border: '1px solid var(--color-neutral-light)' }}>
-              {m.name}
-            </a>
-          ))}
+      <div className="prm-head">
+        <div>
+          <div className="prm-eyebrow">Friday</div>
+          <h1 className="prm-title">Jumma Programs</h1>
         </div>
-      )}
+      </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 20, alignItems: 'start' }}>
+      {/* Upcoming Jumma khateeb — this week & next week */}
+      <div className="grid-2" style={{ marginBottom: 20 }}>
+        <KhateebCard label="This Friday"  dateStr={thisFriStr}   program={progByDate(thisFriStr)} />
+        <KhateebCard label="Next Friday"  dateStr={followFriStr} program={progByDate(followFriStr)} />
+      </div>
+
+      <div className="form-split">
         {/* Left: list */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* Stats */}
@@ -56,7 +65,7 @@ export default async function JummaPage({
           </div>
 
           {/* Programs table */}
-          <div style={{ background: 'white', borderRadius: 12, overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
+          <div className="table-wrap" style={{ background: 'white', borderRadius: 12, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
                 <tr style={{ background: 'var(--color-neutral-light)' }}>
@@ -107,7 +116,7 @@ export default async function JummaPage({
             <Field label="Moulavi Name *"><input name="moulavi_name" required style={inp} /></Field>
             <Field label="Phone"><input name="moulavi_phone" type="tel" style={inp} /></Field>
             <Field label="Topic / Khutba Title"><input name="topic" style={inp} /></Field>
-            <Field label="Honorarium (LKR)"><input name="fee_amount" type="number" min={0} step={500} style={inp} defaultValue={0} /></Field>
+            <Field label="Honorarium (LKR)"><input name="fee_amount" type="number" min={0} step="any" style={inp} defaultValue={0} /></Field>
             <Field label="Deduct From Fund">
               <select name="fund_id" style={inp}>
                 <option value="">— none —</option>
@@ -119,6 +128,10 @@ export default async function JummaPage({
             <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
               <input name="fee_paid" type="checkbox" value="true" />
               Fee paid at time of entry
+            </label>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+              <input name="notify" type="checkbox" value="true" defaultChecked />
+              📢 Announce moulavi &amp; topic to members
             </label>
             <button type="submit" style={submitBtn}>Save Program</button>
           </form>
@@ -141,6 +154,26 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)' }}>{label}</label>
       {children}
+    </div>
+  )
+}
+function KhateebCard({ label, dateStr, program }: { label: string; dateStr: string; program?: any }) {
+  const assigned = !!program?.moulavi_name
+  return (
+    <div style={{ background: 'white', borderRadius: 12, padding: 18, boxShadow: '0 1px 4px rgba(0,0,0,0.06)', borderLeft: `4px solid ${assigned ? 'var(--color-primary-green)' : 'var(--color-warning)'}` }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-deep-teal)' }}>🕌 {label}</span>
+        <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{formatDate(dateStr)}</span>
+      </div>
+      {assigned ? (
+        <>
+          <div style={{ fontSize: 18, fontWeight: 800 }}>{program.moulavi_name}</div>
+          {program.moulavi_phone && <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{program.moulavi_phone}</div>}
+          {program.topic && <div style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginTop: 4 }}>📋 {program.topic}</div>}
+        </>
+      ) : (
+        <div style={{ fontSize: 14, color: 'var(--color-warning)', fontWeight: 600 }}>Not assigned yet</div>
+      )}
     </div>
   )
 }

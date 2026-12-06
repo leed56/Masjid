@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
+import { getActiveMasjidId } from '@/lib/active-masjid'
 import Link from 'next/link'
 import { createExpense } from '../actions'
 
@@ -29,10 +31,12 @@ const CATEGORIES = [
 
 export default async function AddExpensePage() {
   const supabase = await createClient()
-  const [{ data: funds }, { data: masjids }] = await Promise.all([
-    supabase.from('funds').select('id, name, type, masjid_id').eq('status', 'active'),
-    supabase.from('masjids').select('id, name').eq('status', 'active'),
+  const mid = await getActiveMasjidId()
+  const [{ data: funds }, { data: allMasjids }] = await Promise.all([
+    supabase.from('funds').select('id, name, type, masjid_id').eq('status', 'active').eq('masjid_id', mid),
+    getMyMasjids('id, name'),
   ])
+  const masjid = (allMasjids ?? []).find(m => m.id === mid)
 
   return (
     <div style={{ maxWidth: 640 }}>
@@ -43,9 +47,8 @@ export default async function AddExpensePage() {
         <Card title="Expense Details">
           <div style={grid2}>
             <Field label="Masjid *">
-              <select name="masjid_id" required style={inp}>
-                {(masjids ?? []).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
+              <input type="hidden" name="masjid_id" value={mid} />
+              <div style={{ ...inp, background: '#f7f7f3', color: 'var(--color-text-secondary)', fontWeight: 600 }}>{masjid?.name ?? '—'}</div>
             </Field>
             <Field label="Fund *">
               <select name="fund_id" required style={inp}>
@@ -59,7 +62,7 @@ export default async function AddExpensePage() {
               </select>
             </Field>
             <Field label="Amount (LKR) *">
-              <input name="amount" type="number" min={1} step={50} required style={inp} />
+              <input name="amount" type="number" min={1} step="any" required style={inp} />
             </Field>
             <Field label="Date *">
               <input name="expense_date" type="date" required style={inp} defaultValue={new Date().toISOString().split('T')[0]} />

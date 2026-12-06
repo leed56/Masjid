@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
 import Link from 'next/link'
 import { GenerateFeesForm } from '@/components/members/GenerateFeesForm'
 import { formatLKR } from '@masjidhub/utils'
@@ -14,7 +15,7 @@ export default async function FeesPage({
   const month = Number(searchParams.month ?? now.getMonth() + 1)
 
   const [{ data: masjids }, { data: fees }] = await Promise.all([
-    supabase.from('masjids').select('id, name').eq('status', 'active'),
+    getMyMasjids('id, name'),
     supabase
       .from('member_monthly_fees')
       .select('*, members(full_name, area, member_code)')

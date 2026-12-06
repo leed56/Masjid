@@ -1,21 +1,27 @@
 import { createClient } from '@/lib/supabase/server'
+import { getActiveMasjidId } from '@/lib/active-masjid'
 import Link from 'next/link'
 import { formatDate, formatLKR } from '@masjidhub/utils'
 
 export default async function SlipsPage() {
   const supabase = await createClient()
+  const mid = await getActiveMasjidId()
 
   const { data: pending } = await supabase
     .from('payments')
     .select('*, members(full_name, member_code, area), funds(name)')
+    .eq('masjid_id', mid)
     .eq('status', 'pending')
     .not('slip_url', 'is', null)
     .order('created_at', { ascending: true })
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>Pending Payment Slips</h1>
+      <div className="prm-head">
+        <div>
+          <div className="prm-eyebrow">Approvals</div>
+          <h1 className="prm-title">Payment Slips</h1>
+        </div>
         <span style={{ background: '#fee2e2', color: '#991b1b', padding: '6px 14px', borderRadius: 999, fontSize: 13, fontWeight: 700 }}>
           {pending?.length ?? 0} pending
         </span>
@@ -26,7 +32,7 @@ export default async function SlipsPage() {
           const member = p.members as { full_name: string; member_code: string; area: string } | null
           const fund   = p.funds   as { name: string } | null
           return (
-            <div key={p.id} style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)', display: 'flex', gap: 20 }}>
+            <div key={p.id} className="dash-card" style={{ display: 'flex', gap: 20 }}>
               {/* Slip thumbnail */}
               <div style={{ width: 120, flexShrink: 0 }}>
                 {p.slip_url ? (

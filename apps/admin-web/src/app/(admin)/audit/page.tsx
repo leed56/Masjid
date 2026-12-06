@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
 import { formatDate } from '@masjidhub/utils'
 
 const ACTION_COLORS: Record<string, string> = {
@@ -22,7 +23,7 @@ export default async function AuditLogPage({
   const entity    = searchParams.entity ?? ''
   const PAGE_SIZE = 50
 
-  const { data: masjids } = await supabase.from('masjids').select('id, name').eq('status', 'active')
+  const { data: masjids } = await getMyMasjids('id, name')
   const masjidId = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
 
   let query = supabase

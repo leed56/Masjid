@@ -2,6 +2,8 @@
 
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
+import { getActiveMasjidId } from '@/lib/active-masjid'
+import { assertNotDemo } from '@/lib/demo-guard'
 import { redirect } from 'next/navigation'
 
 const ai = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
@@ -10,20 +12,16 @@ async function getMasjidProfile() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+  assertNotDemo(user.email, 'AI letter generation')
 
-  const { data: mu } = await supabase
-    .from('masjid_users')
-    .select('masjid_id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  if (!mu) redirect('/login')
+  const masjidId = await getActiveMasjidId()
+  if (!masjidId) redirect('/login')
 
   const { data: masjid } = await supabase
     .from('masjids')
     .select('*')
-    .eq('id', mu.masjid_id)
-    .single()
+    .eq('id', masjidId)
+    .maybeSingle()
 
   return { supabase, user, masjid }
 }
@@ -119,21 +117,61 @@ Write a formal attestation letter confirming this person is a registered member 
   }
 }
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function safeUrl(value: unknown): string {
+  const s = String(value ?? '').trim()
+  return /^https?:\/\//i.test(s) ? escapeHtml(s) : ''
+}
+
 // ── Build printable HTML letter ───────────────────────────────────────────────
 function buildLetterHtml(masjid: any, bodyText: string): string {
-  const lines = bodyText.split('\n').map(l => `<p style="margin:0 0 10px 0;line-height:1.7">${l || '&nbsp;'}</p>`).join('')
+  const lines = bodyText
+    .split('\n')
+    .map(l => `<p style="margin:0 0 10px 0;line-height:1.7">${l.trim() ? escapeHtml(l) : '&nbsp;'}</p>`)
+    .join('')
+
+  const masjidName    = escapeHtml(masjid.name)
+  const regNo         = escapeHtml(masjid.registration_number)
+  const address       = escapeHtml(masjid.address)
+  const phone         = escapeHtml(masjid.phone)
+  const mobile        = escapeHtml(masjid.mobile)
+  const email         = escapeHtml(masjid.email)
+  const logoUrl       = safeUrl(masjid.logo_url)
+  const letterheadUrl = safeUrl(masjid.letterhead_url)
+
+  const headerHtml = letterheadUrl
+    ? `<div class="header-lh"><img src="${letterheadUrl}" alt="${masjidName} Letterhead" /></div>`
+    : `<div class="header">
+        ${logoUrl ? `<img class="logo" src="${logoUrl}" alt="Logo" />` : ''}
+        <div>
+          <div class="masjid-name">${masjidName}</div>
+          ${regNo ? `<div class="masjid-sub">Reg. No: ${regNo}</div>` : ''}
+          ${address ? `<div class="masjid-sub">${address}</div>` : ''}
+          ${phone ? `<div class="masjid-sub">Tel: ${phone}${mobile ? ` | Mob: ${mobile}` : ''}</div>` : ''}
+          ${email ? `<div class="masjid-sub">${email}</div>` : ''}
+        </div>
+      </div>`
 
   return `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
-<title>${masjid.name} — Official Letter</title>
+<title>${masjidName} — Official Letter</title>
 <style>
   body { font-family: "Times New Roman", serif; font-size: 13pt; color: #000; margin: 0; padding: 0; }
   @media print { .no-print { display: none !important; } body { margin: 0; } }
   .page { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 20mm 25mm; box-sizing: border-box; }
   .header { border-bottom: 2px solid #1a7a4a; padding-bottom: 14px; margin-bottom: 20px; display: flex; align-items: center; gap: 20px; }
   .header img.logo { width: 80px; height: 80px; object-fit: contain; }
+  .header-lh { border-bottom: 2px solid #1a7a4a; padding-bottom: 12px; margin-bottom: 20px; }
   .header-lh img { width: 100%; max-height: 100px; object-fit: contain; }
   .masjid-name { font-size: 18pt; font-weight: bold; color: #1a7a4a; }
   .masjid-sub { font-size: 9pt; color: #666; margin-top: 2px; }
@@ -144,23 +182,14 @@ function buildLetterHtml(masjid: any, bodyText: string): string {
 <body>
 <div class="page">
   <!-- Letterhead -->
-  <div class="header">
-    ${masjid.logo_url ? `<img class="logo" src="${masjid.logo_url}" alt="Logo" />` : ''}
-    <div>
-      <div class="masjid-name">${masjid.name}</div>
-      ${masjid.registration_number ? `<div class="masjid-sub">Reg. No: ${masjid.registration_number}</div>` : ''}
-      ${masjid.address ? `<div class="masjid-sub">${masjid.address}</div>` : ''}
-      ${masjid.phone ? `<div class="masjid-sub">Tel: ${masjid.phone}${masjid.mobile ? ` | Mob: ${masjid.mobile}` : ''}</div>` : ''}
-      ${masjid.email ? `<div class="masjid-sub">${masjid.email}</div>` : ''}
-    </div>
-  </div>
+  ${headerHtml}
 
   <!-- Letter body -->
   <div class="body">${lines}</div>
 
   <!-- Footer -->
   <div class="footer">
-    ${masjid.name}${masjid.address ? ` | ${masjid.address}` : ''}${masjid.phone ? ` | ${masjid.phone}` : ''}
+    ${masjidName}${address ? ` | ${address}` : ''}${phone ? ` | ${phone}` : ''}
   </div>
 </div>
 

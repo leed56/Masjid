@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
+import { getActiveMasjidId } from '@/lib/active-masjid'
 import { formatLKR } from '@masjidhub/utils'
 import { createFund, transferFunds } from './actions'
 
@@ -19,28 +21,31 @@ const FUND_TYPE_LABELS: Record<string, string> = {
 export default async function FundsPage() {
   const supabase = await createClient()
 
+  const mid = await getActiveMasjidId()
   const [{ data: funds }, { data: masjids }] = await Promise.all([
-    supabase.from('funds').select('*').eq('status', 'active').order('name'),
-    supabase.from('masjids').select('id, name').eq('status', 'active'),
+    supabase.from('funds').select('*').eq('masjid_id', mid).eq('status', 'active').order('name'),
+    getMyMasjids('id, name'),
   ])
 
   const totalBalance = (funds ?? []).reduce((s, f) => s + f.current_balance, 0)
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>Funds</h1>
-        <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-primary-green)' }}>
-          Total: {formatLKR(totalBalance)}
+      <div className="prm-head">
+        <div>
+          <div className="prm-eyebrow">Treasury</div>
+          <h1 className="prm-title">Funds</h1>
+        </div>
+        <div style={{ background: 'linear-gradient(125deg,#0F5E6B,#1A7A4A)', color: 'white', borderRadius: 14, padding: '12px 22px', boxShadow: '0 6px 18px rgba(15,94,107,0.22)' }}>
+          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.6px', textTransform: 'uppercase', opacity: 0.85 }}>Total Balance</div>
+          <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.4px', marginTop: 2 }}>{formatLKR(totalBalance)}</div>
         </div>
       </div>
 
       {/* Fund balance cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14, marginBottom: 32 }}>
+      <div className="card-grid" style={{ marginBottom: 32 }}>
         {(funds ?? []).map(f => (
-          <div key={f.id} style={{
-            background: 'white', borderRadius: 12, padding: '18px 20px',
-            boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
+          <div key={f.id} className="dash-kpi" style={{
             borderLeft: `4px solid ${f.is_restricted ? 'var(--color-gold)' : 'var(--color-primary-green)'}`,
           }}>
             <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 4 }}>
@@ -67,16 +72,15 @@ export default async function FundsPage() {
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+      <div className="grid-2">
         {/* Add Fund */}
-        <div style={{ background: 'white', borderRadius: 12, padding: 24, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
+        <div className="dash-card">
           <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 16, color: 'var(--color-deep-teal)' }}>Add New Fund</div>
           <form action={createFund} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={row}>
               <label style={lbl}>Masjid *</label>
-              <select name="masjid_id" required style={inp}>
-                {(masjids ?? []).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
+              <input type="hidden" name="masjid_id" value={masjids?.[0]?.id ?? ''} />
+              <div style={{ ...inp, background: '#f7f7f3', color: 'var(--color-text-secondary)', fontWeight: 600 }}>{masjids?.[0]?.name ?? '—'}</div>
             </div>
             <div style={row}>
               <label style={lbl}>Fund Name *</label>
@@ -90,7 +94,7 @@ export default async function FundsPage() {
             </div>
             <div style={row}>
               <label style={lbl}>Opening Balance (LKR)</label>
-              <input name="opening_balance" type="number" min={0} step={100} style={inp} defaultValue={0} />
+              <input name="opening_balance" type="number" min={0} step="any" style={inp} defaultValue={0} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div style={row}>
@@ -113,7 +117,7 @@ export default async function FundsPage() {
         </div>
 
         {/* Transfer Between Funds */}
-        <div style={{ background: 'white', borderRadius: 12, padding: 24, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
+        <div className="dash-card">
           <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 16, color: 'var(--color-deep-teal)' }}>Transfer Between Funds</div>
           <form action={transferFunds} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <input type="hidden" name="masjid_id" value={masjids?.[0]?.id ?? ''} />
@@ -137,7 +141,7 @@ export default async function FundsPage() {
             </div>
             <div style={row}>
               <label style={lbl}>Amount (LKR) *</label>
-              <input name="amount" type="number" min={1} step={100} required style={inp} />
+              <input name="amount" type="number" min={1} step="any" required style={inp} />
             </div>
             <div style={row}>
               <label style={lbl}>Notes</label>

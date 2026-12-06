@@ -71,12 +71,16 @@ export function CollectForm({ action, members, funds, masjids, preselectedMember
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <Card title="Masjid & Member">
-        <Field label="Masjid *">
-          <select name="masjid_id" required style={inp} value={masjidId} onChange={e => setMasjidId(e.target.value)}>
-            {masjids.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
-        </Field>
+      <Card title="Member">
+        {masjids.length > 1 ? (
+          <Field label="Masjid *">
+            <select name="masjid_id" required style={inp} value={masjidId} onChange={e => setMasjidId(e.target.value)}>
+              {masjids.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+          </Field>
+        ) : (
+          <input type="hidden" name="masjid_id" value={masjidId} />
+        )}
         <Field label="Member *">
           <select name="member_id" required style={inp} value={memberId} onChange={e => setMemberId(e.target.value)}>
             <option value="">Select member…</option>
@@ -126,7 +130,7 @@ export function CollectForm({ action, members, funds, masjids, preselectedMember
       <Card title="Payment Details">
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <Field label="Amount (LKR) *">
-            <input name="amount" type="number" min={1} step={50} required style={inp} value={amount} onChange={e => setAmount(e.target.value)} />
+            <input name="amount" type="number" min={1} step="any" required style={inp} value={amount} onChange={e => setAmount(e.target.value)} />
           </Field>
           <Field label="Date *">
             <input name="payment_date" type="date" required style={inp} defaultValue={new Date().toISOString().split('T')[0]} />

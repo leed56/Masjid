@@ -1,130 +1,114 @@
 import { createClient } from '@/lib/supabase/server'
-import Link from 'next/link'
-import { StatCard } from '@/components/ui/StatCard'
-import { formatLKR, formatDate } from '@masjidhub/utils'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { getActiveMasjidId } from '@/lib/active-masjid'
+import { MONTH_NAMES } from '@masjidhub/config'
+import { DashboardClient } from './DashboardClient'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
+  const admin = createAdminClient()
+  const mid = await getActiveMasjidId()
 
   const now   = new Date()
   const year  = now.getFullYear()
   const month = now.getMonth() + 1
 
+  const monthStart = `${year}-${String(month).padStart(2, '0')}-01`
+  const nextMonth  = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`
+  const todayStr   = now.toISOString().split('T')[0]
+
   const [
     { count: totalMembers },
     { count: pendingSlips },
-    { count: unpaidCount },
+    { data: feeSummary },
     { data: funds },
     { data: recentPayments },
     { data: recentExpenses },
-    { data: pendingExpenses },
+    { data: recentAnnouncements },
+    { data: welfareRaw },
+    { data: masjidRaw },
+    { data: collectionsMonth },
+    { data: billsRaw },
+    { count: pendingLeave },
+    { data: inKindRaw },
+    { data: leavesRaw },
   ] = await Promise.all([
-    supabase.from('members').select('*', { count: 'exact', head: true }).eq('status', 'active'),
-    supabase.from('payments').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
-    supabase.from('member_monthly_fees').select('*', { count: 'exact', head: true }).in('status', ['unpaid','overdue']).eq('year', year).eq('month', month),
-    supabase.from('funds').select('name, current_balance, type, is_restricted').eq('status', 'active').order('current_balance', { ascending: false }),
-    supabase.from('payments').select('amount, method, payment_date, status, members(full_name)').eq('status', 'approved').order('created_at', { ascending: false }).limit(5),
-    supabase.from('expenses').select('amount, category, expense_date, status').is('deleted_at', null).order('created_at', { ascending: false }).limit(5),
-    supabase.from('expenses').select('*', { count: 'exact', head: true }).eq('status', 'pending').is('deleted_at', null),
+    supabase.from('members').select('*', { count: 'exact', head: true }).eq('masjid_id', mid).eq('status', 'active'),
+    supabase.from('payments').select('*', { count: 'exact', head: true }).eq('masjid_id', mid).eq('status', 'pending'),
+    supabase.from('member_monthly_fees').select('status, amount_due, amount_paid').eq('masjid_id', mid).eq('year', year).eq('month', month),
+    supabase.from('funds').select('name, current_balance, is_restricted').eq('masjid_id', mid).eq('status', 'active').order('current_balance', { ascending: false }),
+    supabase.from('payments').select('amount, payment_date, members(full_name)').eq('masjid_id', mid).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
+    supabase.from('expenses').select('amount, category, expense_date').eq('masjid_id', mid).is('deleted_at', null).order('created_at', { ascending: false }).limit(5),
+    supabase.from('announcements').select('title, type, created_at').eq('masjid_id', mid).order('created_at', { ascending: false }).limit(4),
+    supabase.from('members').select('welfare_categories').eq('masjid_id', mid).eq('status', 'active').not('welfare_categories', 'eq', '{}'),
+    admin.from('masjids').select('name, logo_url, profile_complete, subscriptions(plan, status, expires_at)').eq('id', mid).maybeSingle(),
+    supabase.from('collections').select('amount').eq('masjid_id', mid).gte('collected_date', monthStart).lt('collected_date', nextMonth),
+    supabase.from('bills').select('amount, paid, due_date').eq('masjid_id', mid),
+    supabase.from('staff_leave_requests').select('*', { count: 'exact', head: true }).eq('masjid_id', mid).eq('status', 'pending'),
+    supabase.from('in_kind_donations').select('estimated_value, quantity').eq('masjid_id', mid),
+    supabase.from('staff_leave_requests')
+      .select('leave_type, start_date, end_date, days, status, staff(full_name, role)')
+      .eq('masjid_id', mid)
+      .neq('status', 'rejected')
+      .gte('end_date', todayStr)
+      .order('start_date', { ascending: true })
+      .limit(8),
   ])
 
+  const leaves = (leavesRaw ?? []).map((l: any) => ({
+    name:   l.staff?.full_name ?? 'Staff',
+    role:   l.staff?.role ?? '',
+    type:   l.leave_type,
+    start:  l.start_date,
+    end:    l.end_date,
+    days:   l.days,
+    status: l.status,
+  }))
+
+  const collectionsThisMonth = (collectionsMonth ?? []).reduce((s, c) => s + Number(c.amount), 0)
+  const billsUnpaid  = (billsRaw ?? []).filter(b => !b.paid).reduce((s, b) => s + Number(b.amount), 0)
+  const billsOverdue = (billsRaw ?? []).filter(b => !b.paid && b.due_date && b.due_date < todayStr).length
+  const inKindValue  = (inKindRaw ?? []).reduce((s, i) => s + Number(i.estimated_value) * Number(i.quantity ?? 1), 0)
+
+  const masjid = (masjidRaw as any) ?? {}
+  const sub    = masjid.subscriptions?.[0] ?? masjid.subscriptions ?? null
+  const subExpiry = sub?.expires_at ? new Date(sub.expires_at) : null
+  const subDaysLeft = subExpiry ? Math.ceil((subExpiry.getTime() - now.getTime()) / 86400000) : null
   const totalFundBalance = (funds ?? []).reduce((s, f) => s + f.current_balance, 0)
 
+  const welfareCounts: Record<string, number> = {}
+  for (const m of welfareRaw ?? []) {
+    for (const cat of ((m.welfare_categories ?? []) as string[])) {
+      welfareCounts[cat] = (welfareCounts[cat] ?? 0) + 1
+    }
+  }
+
+  const monthLabel = `${MONTH_NAMES[month - 1]} ${year}`
+  const dateLabel  = now.toLocaleDateString('en-LK', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
   return (
-    <div>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 24 }}>Dashboard</h1>
-
-      {/* Top stat cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 14, marginBottom: 28 }}>
-        <StatCard label="Active Members"     value={totalMembers ?? 0}          color="var(--color-primary-green)" />
-        <StatCard label="Pending Slips"      value={pendingSlips ?? 0}          color="var(--color-warning)" />
-        <StatCard label="Unpaid This Month"  value={unpaidCount ?? 0}           color="var(--color-danger)" />
-        <StatCard label="Total Fund Balance" value={formatLKR(totalFundBalance)} color="var(--color-deep-teal)" />
-        <StatCard label="Pending Expenses"   value={(pendingExpenses as any)?.count ?? 0} color="var(--color-warning)" />
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
-        {/* Fund balances */}
-        <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
-            <div style={{ fontWeight: 600, fontSize: 15 }}>Fund Balances</div>
-            <Link href="/funds" style={{ fontSize: 13, color: 'var(--color-primary-green)' }}>Manage →</Link>
-          </div>
-          {(funds ?? []).slice(0, 6).map(f => (
-            <div key={f.name} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--color-neutral-light)', fontSize: 14 }}>
-              <span style={{ color: 'var(--color-text-secondary)' }}>
-                {f.name}
-                {f.is_restricted && <span style={{ marginLeft: 6, fontSize: 10, background: '#fef3c7', color: '#92400e', padding: '1px 5px', borderRadius: 999, fontWeight: 700 }}>R</span>}
-              </span>
-              <span style={{ fontWeight: 600, color: f.current_balance >= 0 ? 'var(--color-primary-green)' : 'var(--color-danger)' }}>
-                {formatLKR(f.current_balance)}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {/* Quick actions */}
-        <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
-          <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 14 }}>Quick Actions</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            {[
-              { label: '+ Member',        href: '/members/add',        color: 'var(--color-primary-green)' },
-              { label: 'Collect Payment', href: '/payments/collect',   color: 'var(--color-deep-teal)' },
-              { label: 'Review Slips',    href: '/slips',              color: 'var(--color-warning)' },
-              { label: '+ Expense',       href: '/expenses/add',       color: 'var(--color-danger)' },
-              { label: 'Unpaid Members',  href: '/members/unpaid',     color: 'var(--color-danger)' },
-              { label: 'Generate Fees',   href: '/members/fees',       color: 'var(--color-deep-teal)' },
-              { label: '+ Announcement',  href: '/announcements/add',  color: 'var(--color-primary-green)' },
-              { label: 'Pay Salaries',    href: '/salaries',           color: 'var(--color-primary-green)' },
-            ].map(a => (
-              <Link key={a.href} href={a.href} style={{ background: a.color, color: 'white', padding: '10px 14px', borderRadius: 8, textDecoration: 'none', fontSize: 13, fontWeight: 600, textAlign: 'center' }}>
-                {a.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-        {/* Recent payments */}
-        <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
-            <div style={{ fontWeight: 600, fontSize: 15 }}>Recent Payments</div>
-            <Link href="/payments" style={{ fontSize: 13, color: 'var(--color-primary-green)' }}>View all →</Link>
-          </div>
-          {(recentPayments ?? []).map((p, i) => {
-            const m = p.members as { full_name: string } | null
-            return (
-              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--color-neutral-light)', fontSize: 14 }}>
-                <div>
-                  <div style={{ fontWeight: 500 }}>{m?.full_name ?? '—'}</div>
-                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{formatDate(p.payment_date)}</div>
-                </div>
-                <div style={{ fontWeight: 700, color: 'var(--color-primary-green)' }}>{formatLKR(p.amount)}</div>
-              </div>
-            )
-          })}
-          {!recentPayments?.length && <p style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>No payments yet.</p>}
-        </div>
-
-        {/* Recent expenses */}
-        <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
-            <div style={{ fontWeight: 600, fontSize: 15 }}>Recent Expenses</div>
-            <Link href="/expenses" style={{ fontSize: 13, color: 'var(--color-primary-green)' }}>View all →</Link>
-          </div>
-          {(recentExpenses ?? []).map((e, i) => (
-            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--color-neutral-light)', fontSize: 14 }}>
-              <div>
-                <div style={{ fontWeight: 500 }}>{e.category.replace(/_/g, ' ')}</div>
-                <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{formatDate(e.expense_date)}</div>
-              </div>
-              <div style={{ fontWeight: 700, color: 'var(--color-danger)' }}>{formatLKR(e.amount)}</div>
-            </div>
-          ))}
-          {!recentExpenses?.length && <p style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>No expenses yet.</p>}
-        </div>
-      </div>
-    </div>
+    <DashboardClient
+      totalMembers={totalMembers ?? 0}
+      totalFundBalance={totalFundBalance}
+      pendingSlips={pendingSlips ?? 0}
+      totalWelfare={(welfareRaw ?? []).length}
+      feeRows={feeSummary ?? []}
+      funds={funds ?? []}
+      recentPayments={(recentPayments ?? []) as any}
+      recentExpenses={recentExpenses ?? []}
+      recentAnnouncements={recentAnnouncements ?? []}
+      welfareCounts={welfareCounts}
+      masjid={masjid}
+      subPlan={sub?.plan ?? 'free'}
+      subDaysLeft={subDaysLeft}
+      monthLabel={monthLabel}
+      dateLabel={dateLabel}
+      collectionsThisMonth={collectionsThisMonth}
+      billsUnpaid={billsUnpaid}
+      billsOverdue={billsOverdue}
+      pendingLeave={pendingLeave ?? 0}
+      inKindValue={inKindValue}
+      leaves={leaves}
+    />
   )
 }

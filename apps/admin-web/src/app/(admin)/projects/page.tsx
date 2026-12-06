@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
 import Link from 'next/link'
 import { formatLKR, formatDate } from '@masjidhub/utils'
 import { addDonation, updateProjectStatus } from './actions'
@@ -14,7 +15,7 @@ export default async function ProjectsPage({
   searchParams,
 }: { searchParams: { masjid_id?: string; project_id?: string; status?: string } }) {
   const supabase  = await createClient()
-  const { data: masjids } = await supabase.from('masjids').select('id, name').eq('status', 'active')
+  const { data: masjids } = await getMyMasjids('id, name')
   const { data: funds }   = await supabase.from('funds').select('id, name, masjid_id').eq('status', 'active')
   const masjidId  = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
   const statusFilter = searchParams.status ?? 'active'
@@ -39,8 +40,11 @@ export default async function ProjectsPage({
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>Development Projects</h1>
+      <div className="prm-head">
+        <div>
+          <div className="prm-eyebrow">Development</div>
+          <h1 className="prm-title">Development Projects</h1>
+        </div>
         <Link href="/projects/add" style={addBtn}>+ New Project</Link>
       </div>
 

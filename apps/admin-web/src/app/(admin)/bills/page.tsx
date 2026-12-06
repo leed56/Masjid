@@ -1,0 +1,165 @@
+import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
+import { formatLKR, formatDate } from '@masjidhub/utils'
+import { createBill, markBillPaid, deleteBill } from './actions'
+
+const UTILITIES: { value: string; label: string; icon: string }[] = [
+  { value: 'electricity', label: 'Electricity', icon: '⚡' },
+  { value: 'water',       label: 'Water',       icon: '💧' },
+  { value: 'telephone',   label: 'Telephone',   icon: '☎️' },
+  { value: 'internet',    label: 'Internet',    icon: '🌐' },
+  { value: 'gas',         label: 'Gas',         icon: '🔥' },
+  { value: 'other',       label: 'Other',       icon: '🧾' },
+]
+const UTIL_MAP = Object.fromEntries(UTILITIES.map(u => [u.value, u]))
+
+export default async function BillsPage({
+  searchParams,
+}: { searchParams: { masjid_id?: string; filter?: string } }) {
+  const supabase = await createClient()
+  const { data: masjids } = await getMyMasjids('id, name')
+  const masjidId = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
+  const filter = searchParams.filter ?? 'unpaid'
+
+  const { data: funds } = await supabase.from('funds').select('id, name, masjid_id').eq('status', 'active')
+
+  let query = supabase.from('bills').select('*').eq('masjid_id', masjidId).order('due_date', { ascending: true }).limit(200)
+  if (filter === 'unpaid') query = query.eq('paid', false)
+  else if (filter === 'paid') query = query.eq('paid', true)
+  const { data: bills } = await query
+
+  const { data: allBills } = await supabase.from('bills').select('amount, paid, due_date').eq('masjid_id', masjidId)
+  const todayStr = new Date().toISOString().split('T')[0]
+  const unpaidTotal = (allBills ?? []).filter(b => !b.paid).reduce((s, b) => s + Number(b.amount), 0)
+  const overdueCount = (allBills ?? []).filter(b => !b.paid && b.due_date && b.due_date < todayStr).length
+
+  const today = todayStr
+  const masjidFunds = (funds ?? []).filter(f => f.masjid_id === masjidId)
+
+  return (
+    <div>
+      <div className="prm-head">
+        <div>
+          <div className="prm-eyebrow">Utilities</div>
+          <h1 className="prm-title">Bills &amp; Utilities</h1>
+        </div>
+      </div>
+
+      <div className="grid-3" style={{ marginBottom: 24 }}>
+        <Stat label="Unpaid Total (LKR)" value={formatLKR(unpaidTotal)} color="var(--color-danger)" />
+        <Stat label="Overdue Bills"      value={String(overdueCount)}   color="var(--color-warning)" />
+        <Stat label="All Bills"          value={String((allBills ?? []).length)} color="var(--color-deep-teal)" />
+      </div>
+
+      <div className="form-split">
+        <div>
+          {/* Filter chips */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+            {['unpaid', 'paid', 'all'].map(f => (
+              <a key={f} href={`/bills?masjid_id=${masjidId}&filter=${f}`} style={chip(filter === f)}>{f.charAt(0).toUpperCase() + f.slice(1)}</a>
+            ))}
+          </div>
+
+          <div className="dash-card table-wrap" style={{ padding: 0 }}>
+            <table className="prm-table" style={{ fontSize: 13 }}>
+              <thead>
+                <tr>
+                  {['Due', 'Utility', 'Provider / Period', 'Amount', 'Status', ''].map(h => (
+                    <th key={h} className="prm-th">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(bills ?? []).length === 0 && (
+                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>No bills here.</td></tr>
+                )}
+                {(bills ?? []).map(b => {
+                  const u = UTIL_MAP[b.utility_type]
+                  const overdue = !b.paid && b.due_date && b.due_date < today
+                  const dueSoon = !b.paid && b.due_date && !overdue && b.due_date <= new Date(Date.now() + 5 * 864e5).toISOString().split('T')[0]
+                  return (
+                    <tr key={b.id} style={{ borderBottom: '1px solid var(--color-neutral-light)', background: overdue ? '#fef2f2' : dueSoon ? '#fffbeb' : undefined }}>
+                      <td style={{ padding: '9px 14px', whiteSpace: 'nowrap', color: overdue ? 'var(--color-danger)' : undefined, fontWeight: overdue ? 700 : 400 }}>
+                        {b.due_date ? formatDate(b.due_date) : '—'}
+                        {overdue && <div style={{ fontSize: 10, color: 'var(--color-danger)', fontWeight: 700 }}>OVERDUE</div>}
+                      </td>
+                      <td style={{ padding: '9px 14px', whiteSpace: 'nowrap' }}>{u?.icon} {u?.label ?? b.utility_type}</td>
+                      <td style={{ padding: '9px 14px' }}>{b.provider || '—'}{b.billing_period && <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{b.billing_period}{b.account_no ? ` · ${b.account_no}` : ''}</div>}</td>
+                      <td style={{ padding: '9px 14px', fontWeight: 700, whiteSpace: 'nowrap' }}>{formatLKR(b.amount)}</td>
+                      <td style={{ padding: '9px 14px' }}>
+                        {b.paid
+                          ? <span style={{ background: '#dcfce7', color: '#16a34a', padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700 }}>PAID</span>
+                          : <span style={{ background: '#fef3c7', color: '#d97706', padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700 }}>UNPAID</span>}
+                      </td>
+                      <td style={{ padding: '9px 14px' }}>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          {!b.paid && (
+                            <form action={markBillPaid.bind(null, b.id)}>
+                              <button type="submit" style={{ fontSize: 11, background: 'var(--color-primary-green)', color: 'white', border: 'none', borderRadius: 6, padding: '3px 9px', cursor: 'pointer', fontWeight: 600 }}>Mark Paid</button>
+                            </form>
+                          )}
+                          <form action={deleteBill.bind(null, b.id)}>
+                            <button type="submit" style={{ fontSize: 11, background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: 6, padding: '3px 9px', cursor: 'pointer', fontWeight: 600 }}>Delete</button>
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Right: add form */}
+        <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
+          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>Add Bill</div>
+          <form action={createBill} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <input type="hidden" name="masjid_id" value={masjidId} />
+            <Field label="Utility *">
+              <select name="utility_type" required style={inp}>
+                {UTILITIES.map(u => <option key={u.value} value={u.value}>{u.icon} {u.label}</option>)}
+              </select>
+            </Field>
+            <Field label="Amount (LKR) *"><input name="amount" type="number" min={0} step="any" required style={inp} /></Field>
+            <Field label="Due Date"><input name="due_date" type="date" style={inp} /></Field>
+            <Field label="Provider"><input name="provider" style={inp} placeholder="e.g. CEB / Water Board / SLT" /></Field>
+            <Field label="Account No"><input name="account_no" style={inp} /></Field>
+            <Field label="Billing Period"><input name="billing_period" style={inp} placeholder="e.g. Jun 2026" /></Field>
+            <Field label="Pay From Fund">
+              <select name="fund_id" style={inp}>
+                <option value="">— choose at payment —</option>
+                {masjidFunds.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Notes"><textarea name="notes" rows={2} style={{ ...inp, resize: 'vertical' }} /></Field>
+            <button type="submit" style={submitBtn}>Save Bill</button>
+          </form>
+          <div style={{ marginTop: 12, padding: 10, background: '#f0fdf4', borderRadius: 8, fontSize: 11, color: '#166534' }}>
+            💡 "Mark Paid" records an expense in the matching category and deducts the selected fund automatically.
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Stat({ label, value, color }: { label: string; value: string; color: string }) {
+  return (
+    <div className="dash-kpi" style={{ borderTop: `3px solid ${color}` }}>
+      <div style={{ fontSize: 22, fontWeight: 800, color, letterSpacing: '-0.3px' }}>{value}</div>
+      <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>{label}</div>
+    </div>
+  )
+}
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-text-secondary)' }}>{label}</label>
+      {children}
+    </div>
+  )
+}
+const chip = (active: boolean): React.CSSProperties => ({ padding: '6px 14px', borderRadius: 8, fontSize: 13, fontWeight: 600, background: active ? 'var(--color-deep-teal)' : 'white', color: active ? 'white' : 'var(--color-text-primary)', border: '1px solid var(--color-neutral-light)', textDecoration: 'none' })
+const inp: React.CSSProperties = { border: '1px solid var(--color-neutral-light)', borderRadius: 8, padding: '8px 12px', fontSize: 13, width: '100%', background: 'white' }
+const submitBtn: React.CSSProperties = { background: 'var(--color-primary-green)', color: 'white', border: 'none', borderRadius: 8, padding: '10px', fontSize: 14, fontWeight: 600, cursor: 'pointer', marginTop: 4 }

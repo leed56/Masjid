@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { formatDate } from '@masjidhub/utils'
 import { suspendMasjid, activateMasjid } from './actions'
+import { computeBilling } from '@/lib/billing'
 
 export default async function SuperAdminPage() {
   // Auth guard — only super_admins
@@ -17,7 +18,7 @@ export default async function SuperAdminPage() {
 
   const { data: masjids } = await admin
     .from('masjids')
-    .select('id, name, type, status, profile_complete, setup_step, email, district, created_at, subscriptions(plan, status)')
+    .select('id, name, type, status, profile_complete, setup_step, email, district, created_at, subscriptions(plan, status, expires_at, trial_pending)')
     .order('created_at', { ascending: false })
 
   const total    = (masjids ?? []).length
@@ -31,18 +32,22 @@ export default async function SuperAdminPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f5f0', padding: 32 }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', letterSpacing: 1, marginBottom: 4 }}>MASJIDHUB LK — SUPER ADMIN</div>
-          <h1 style={{ fontSize: 26, fontWeight: 800, color: '#111' }}>All Masjids</h1>
+    <div className="sa-page" style={{ minHeight: '100vh', background: '#f5f5f0' }}>
+      {/* Hero header */}
+      <div className="sa-toolbar dash-hero" style={{ marginBottom: 24 }}>
+        <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+          <div>
+            <div className="dash-eyebrow" style={{ opacity: 0.85 }}>MasjidHub LK · Platform</div>
+            <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.5px', marginTop: 4 }}>All Masjids</h1>
+          </div>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <Link href="/super-admin/create" style={{ ...addBtn, background: 'white', color: '#0f5e6b' }}>+ Create Masjid</Link>
+          </div>
         </div>
-        <Link href="/super-admin/create" style={addBtn}>+ Create Masjid Account</Link>
       </div>
 
       {/* Stats */}
-      <div style={{ display: 'flex', gap: 14, marginBottom: 28 }}>
+      <div className="sa-stats" style={{ marginBottom: 28 }}>
         <StatCard label="Total Masjids"        value={total}    color="#0f5e6b" />
         <StatCard label="Active"               value={active}   color="#16a34a" />
         <StatCard label="Profile Complete"     value={complete} color="#1a7a4a" />
@@ -50,18 +55,26 @@ export default async function SuperAdminPage() {
       </div>
 
       {/* Table */}
-      <div style={{ background: 'white', borderRadius: 14, overflow: 'hidden', boxShadow: '0 1px 6px rgba(0,0,0,0.08)' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      <div className="dash-card table-wrap" style={{ padding: 0 }}>
+        <table className="prm-table" style={{ fontSize: 13 }}>
           <thead>
-            <tr style={{ background: '#f9fafb' }}>
-              {['Masjid', 'District', 'Plan', 'Profile', 'Status', 'Created', 'Actions'].map(h => (
-                <th key={h} style={{ textAlign: 'left', padding: '12px 16px', fontWeight: 600, color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>{h}</th>
+            <tr>
+              {['Masjid', 'District', 'Plan', 'Billing', 'Profile', 'Status', 'Created', 'Actions'].map(h => (
+                <th key={h} className="prm-th">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {(masjids ?? []).map(m => {
               const sub = Array.isArray(m.subscriptions) ? m.subscriptions[0] : m.subscriptions as any
+              const bill = computeBilling(sub, Date.now())
+              const billDate = sub?.expires_at ? new Date(sub.expires_at).toLocaleDateString('en-LK', { day: 'numeric', month: 'short' }) : ''
+              const billUI =
+                sub?.trial_pending          ? { t: 'Trial · not started', c: '#92400e', bg: '#fffbeb' } :
+                bill.state === 'trial'      ? { t: `Trial · ${bill.daysLeft}d left`, c: '#92400e', bg: '#fffbeb' } :
+                bill.state === 'expired'    ? { t: `Expired ${billDate}`, c: '#991b1b', bg: '#fef2f2' } :
+                bill.state === 'active'     ? { t: `Until ${billDate}`, c: '#166534', bg: '#dcfce7' } :
+                                              { t: '—', c: '#9ca3af', bg: '#f3f4f6' }
               return (
                 <tr key={m.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
                   <td style={{ padding: '12px 16px' }}>
@@ -72,6 +85,11 @@ export default async function SuperAdminPage() {
                   <td style={{ padding: '12px 16px' }}>
                     <span style={{ background: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700 }}>
                       {sub?.plan?.toUpperCase() ?? 'FREE'}
+                    </span>
+                  </td>
+                  <td style={{ padding: '12px 16px' }}>
+                    <span style={{ background: billUI.bg, color: billUI.c, padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      {billUI.t}
                     </span>
                   </td>
                   <td style={{ padding: '12px 16px' }}>
@@ -103,7 +121,7 @@ export default async function SuperAdminPage() {
               )
             })}
             {(masjids ?? []).length === 0 && (
-              <tr><td colSpan={7} style={{ textAlign: 'center', padding: 48, color: '#9ca3af' }}>No masjids yet. Create one to get started.</td></tr>
+              <tr><td colSpan={8} style={{ textAlign: 'center', padding: 48, color: '#9ca3af' }}>No masjids yet. Create one to get started.</td></tr>
             )}
           </tbody>
         </table>
@@ -114,9 +132,9 @@ export default async function SuperAdminPage() {
 
 function StatCard({ label, value, color }: { label: string; value: number; color: string }) {
   return (
-    <div style={{ background: 'white', borderRadius: 12, padding: '16px 24px', borderTop: `3px solid ${color}`, boxShadow: '0 1px 4px rgba(0,0,0,0.06)', minWidth: 140 }}>
-      <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 600 }}>{label}</div>
-      <div style={{ fontSize: 28, fontWeight: 800, color, marginTop: 4 }}>{value}</div>
+    <div className="dash-kpi" style={{ borderTop: `3px solid ${color}`, minWidth: 140 }}>
+      <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.4px' }}>{label}</div>
+      <div style={{ fontSize: 28, fontWeight: 800, color, marginTop: 4, letterSpacing: '-0.5px' }}>{value}</div>
     </div>
   )
 }

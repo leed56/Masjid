@@ -1,11 +1,12 @@
 import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
 import Link from 'next/link'
 import { createJanazaAnnouncement } from '../../announcements/actions'
 import { SRI_LANKA_DISTRICTS } from '@masjidhub/config'
 
 export default async function AddJanazaPage() {
   const supabase = await createClient()
-  const { data: masjids } = await supabase.from('masjids').select('id, name').eq('status', 'active')
+  const { data: masjids } = await getMyMasjids('id, name')
 
   const defaultDateTime = new Date()
   defaultDateTime.setHours(defaultDateTime.getHours() + 3)
@@ -21,9 +22,8 @@ export default async function AddJanazaPage() {
         <Card title="Deceased Information">
           <div style={grid2}>
             <Field label="Masjid *">
-              <select name="masjid_id" required style={inp}>
-                {(masjids ?? []).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
+              <input type="hidden" name="masjid_id" value={masjids?.[0]?.id ?? ''} />
+              <div style={{ ...inp, background: '#f7f7f3', color: 'var(--color-text-secondary)', fontWeight: 600 }}>{masjids?.[0]?.name ?? '—'}</div>
             </Field>
             <Field label="Deceased Full Name *">
               <input name="deceased_name" required style={inp} placeholder="e.g. Mohamed Ismail s/o Abdul Hameed" />

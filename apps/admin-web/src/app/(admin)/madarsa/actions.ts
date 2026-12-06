@@ -59,7 +59,7 @@ export async function generateMadarsaFees(formData: FormData) {
   if (!students?.length) return
 
   const rows = students.map(s => {
-    const cls = s.madarsa_classes as { fee_per_month: number } | null
+    const cls = (Array.isArray(s.madarsa_classes) ? s.madarsa_classes[0] : s.madarsa_classes) as { fee_per_month: number } | null
     return {
       masjid_id: s.masjid_id,
       student_id: s.id,

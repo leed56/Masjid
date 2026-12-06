@@ -32,7 +32,7 @@ export default function MembershipLetterPage() {
             setTimeout(() => w?.print(), 500)
           }} style={printBtn}>🖨 Print / Save PDF</button>
         </div>
-        <iframe srcDoc={html} style={{ width: '100%', height: 'calc(100vh - 80px)', border: 'none', borderRadius: 10 }} />
+        <iframe srcDoc={html} sandbox="allow-modals" style={{ width: '100%', height: 'calc(100vh - 80px)', border: 'none', borderRadius: 10 }} />
       </div>
     )
   }

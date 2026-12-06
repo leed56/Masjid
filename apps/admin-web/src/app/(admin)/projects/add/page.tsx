@@ -1,10 +1,11 @@
 import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
 import Link from 'next/link'
 import { createProject } from '../actions'
 
 export default async function AddProjectPage() {
   const supabase = await createClient()
-  const { data: masjids } = await supabase.from('masjids').select('id, name').eq('status', 'active')
+  const { data: masjids } = await getMyMasjids('id, name')
   const { data: funds }   = await supabase.from('funds').select('id, name, masjid_id').eq('status', 'active')
 
   return (
@@ -16,9 +17,8 @@ export default async function AddProjectPage() {
         <Card>
           <div style={grid2}>
             <Field label="Masjid *">
-              <select name="masjid_id" required style={inp}>
-                {(masjids ?? []).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
+              <input type="hidden" name="masjid_id" value={masjids?.[0]?.id ?? ''} />
+              <div style={{ ...inp, background: '#f7f7f3', color: 'var(--color-text-secondary)', fontWeight: 600 }}>{masjids?.[0]?.name ?? '—'}</div>
             </Field>
             <Field label="Linked Fund (donations credit here)">
               <select name="fund_id" style={inp}>

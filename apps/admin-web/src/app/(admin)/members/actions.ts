@@ -21,8 +21,12 @@ export async function createMember(formData: FormData) {
     whatsapp:            formData.get('whatsapp') || null,
     email:               formData.get('email') || null,
     nic:                 formData.get('nic') || null,
-    address:             formData.get('address') as string,
-    area:                formData.get('area') as string,
+    area_id:             formData.get('area_id') || null,
+    house_no:            formData.get('house_no') || null,
+    building_name:       formData.get('building_name') || null,
+    floor_no:            formData.get('floor_no') || null,
+    landmark:            formData.get('landmark') || null,
+    address:             formData.get('address') || null,
     district:            formData.get('district') || null,
     family_members_count: formData.get('family_members_count')
                            ? Number(formData.get('family_members_count'))
@@ -34,6 +38,7 @@ export async function createMember(formData: FormData) {
     collector_id:        formData.get('collector_id') || null,
     registered_date:     formData.get('registered_date') as string,
     status:              formData.get('status') as string,
+    welfare_categories:  formData.getAll('welfare_categories') as string[],
     notes:               formData.get('notes') || null,
   }
 
@@ -57,8 +62,12 @@ export async function updateMember(id: string, formData: FormData) {
     whatsapp:            formData.get('whatsapp') || null,
     email:               formData.get('email') || null,
     nic:                 formData.get('nic') || null,
-    address:             formData.get('address') as string,
-    area:                formData.get('area') as string,
+    area_id:             formData.get('area_id') || null,
+    house_no:            formData.get('house_no') || null,
+    building_name:       formData.get('building_name') || null,
+    floor_no:            formData.get('floor_no') || null,
+    landmark:            formData.get('landmark') || null,
+    address:             formData.get('address') || null,
     district:            formData.get('district') || null,
     family_members_count: formData.get('family_members_count')
                            ? Number(formData.get('family_members_count'))
@@ -69,6 +78,7 @@ export async function updateMember(id: string, formData: FormData) {
     fee_category:        formData.get('fee_category') as string,
     collector_id:        formData.get('collector_id') || null,
     status:              formData.get('status') as string,
+    welfare_categories:  formData.getAll('welfare_categories') as string[],
     notes:               formData.get('notes') || null,
     updated_at:          new Date().toISOString(),
   }

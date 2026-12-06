@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getMyMasjids } from '@/lib/masjid-scope'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { formatLKR } from '@masjidhub/utils'
@@ -19,7 +20,7 @@ export default async function PaySalaryPage({
 
   const [{ data: staffMember }, { data: masjids }, { data: funds }] = await Promise.all([
     supabase.from('staff').select('*').eq('id', params.staffId).single(),
-    supabase.from('masjids').select('id, name').eq('status', 'active'),
+    getMyMasjids('id, name'),
     supabase.from('funds').select('id, name, masjid_id').eq('status', 'active'),
   ])
 
@@ -45,16 +46,16 @@ export default async function PaySalaryPage({
           <div style={{ fontWeight: 600, marginBottom: 16, fontSize: 14, color: 'var(--color-deep-teal)' }}>Salary Breakdown</div>
           <div style={grid2}>
             <Field label="Basic Salary (LKR) *">
-              <input name="basic_salary" type="number" min={0} step={100} required style={inp} defaultValue={staffMember.salary_amount} />
+              <input name="basic_salary" type="number" min={0} step="any" required style={inp} defaultValue={staffMember.salary_amount} />
             </Field>
             <Field label="Allowance (LKR)">
-              <input name="allowance" type="number" min={0} step={100} style={inp} defaultValue={0} />
+              <input name="allowance" type="number" min={0} step="any" style={inp} defaultValue={0} />
             </Field>
             <Field label="Advance Deduction (LKR)">
-              <input name="advance_deduction" type="number" min={0} step={100} style={inp} defaultValue={0} />
+              <input name="advance_deduction" type="number" min={0} step="any" style={inp} defaultValue={0} />
             </Field>
             <Field label="Bonus (LKR)">
-              <input name="bonus" type="number" min={0} step={100} style={inp} defaultValue={0} />
+              <input name="bonus" type="number" min={0} step="any" style={inp} defaultValue={0} />
             </Field>
           </div>
 
