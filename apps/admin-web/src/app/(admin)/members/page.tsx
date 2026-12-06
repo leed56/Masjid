@@ -166,7 +166,7 @@ export default async function MembersPage({
           </thead>
           <tbody>
             {(members ?? []).map((m) => {
-              const area     = m.masjid_areas as { name: string } | null
+              const area     = (Array.isArray(m.masjid_areas) ? m.masjid_areas[0] : m.masjid_areas) as { name: string } | null
               const location = [m.house_no, m.building_name].filter(Boolean).join(', ')
               const cats     = (m.welfare_categories ?? []) as string[]
               return (

@@ -35,7 +35,7 @@ export function AICapture() {
           const c = document.createElement('canvas'); c.width = width; c.height = height
           c.getContext('2d')!.drawImage(im, 0, 0, width, height)
           const url = c.toDataURL('image/jpeg', 0.72)
-          resolve({ data: url.split(',')[1], mime: 'image/jpeg', preview: url })
+          resolve({ data: url.split(',')[1] ?? '', mime: 'image/jpeg', preview: url })
         }
         im.onerror = reject; im.src = r.result as string
       }

@@ -8,7 +8,7 @@ function crc32(data: Uint8Array): number {
   let crc = 0xffffffff
   const table = crc32Table()
   for (let i = 0; i < data.length; i++) {
-    crc = (crc >>> 8) ^ table[(crc ^ data[i]) & 0xff]
+    crc = (crc >>> 8) ^ (table[(crc ^ (data[i] ?? 0)) & 0xff] ?? 0)
   }
   return (crc ^ 0xffffffff) >>> 0
 }

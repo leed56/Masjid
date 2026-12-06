@@ -37,10 +37,10 @@ export default async function StaffLeavePage({
     .limit(200)
 
   const all      = leaves ?? []
-  const current  = all.filter(l => l.start_date <= todayStr && l.end_date >= todayStr)
-  const upcoming = all.filter(l => l.start_date > todayStr)
-  const past     = all.filter(l => l.end_date < todayStr)
-  const today    = todayStr
+  const today    = todayStr ?? ''
+  const current  = all.filter(l => l.start_date <= today && l.end_date >= today)
+  const upcoming = all.filter(l => l.start_date > today)
+  const past     = all.filter(l => l.end_date < today)
 
   return (
     <div>

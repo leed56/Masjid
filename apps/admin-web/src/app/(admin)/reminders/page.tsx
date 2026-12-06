@@ -31,7 +31,7 @@ export default async function RemindersPage({
 
   return (
     <RemindersClient
-      fees={fees ?? []}
+      fees={(fees ?? []) as any}
       year={year}
       month={month}
       monthLabel={monthLabel}

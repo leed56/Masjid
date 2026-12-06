@@ -205,7 +205,7 @@ export default async function MemberDetailPage({ params }: { params: { id: strin
                   </td>
                   <td style={td}><FeeStatusBadge status={f.status} /></td>
                   <td style={{ ...td, color: 'var(--color-text-secondary)', fontSize: 12 }}>
-                    {f.paid_date ? formatDate(f.paid_date) : '—'}
+                    {(f as any).paid_date ? formatDate((f as any).paid_date) : '—'}
                   </td>
                 </tr>
               )

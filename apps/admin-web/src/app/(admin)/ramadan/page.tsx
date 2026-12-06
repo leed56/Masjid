@@ -149,7 +149,7 @@ export default async function RamadanPage({
                         return (
                           <tr key={s.id} style={{ borderBottom: '1px solid var(--color-neutral-light)' }}>
                             <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{formatDate(s.date)}</td>
-                            <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{c.icon} {c.label}</td>
+                            <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{c?.icon ?? '🌙'} {c?.label ?? s.category}</td>
                             <td style={{ padding: '8px 12px', fontWeight: 500 }}>{s.sponsor_name}{s.phone && <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{s.phone}</div>}</td>
                             <td style={{ padding: '8px 12px' }}>
                               {s.contribution_type === 'in_kind'

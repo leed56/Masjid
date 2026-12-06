@@ -92,7 +92,7 @@ export default async function InKindPage({
                     <td style={{ padding: '9px 14px' }}>{i.donor_name || '—'}{i.donor_phone && <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{i.donor_phone}</div>}</td>
                     <td style={{ padding: '9px 14px' }}>{i.quantity}</td>
                     <td style={{ padding: '9px 14px', whiteSpace: 'nowrap' }}>{formatLKR(i.estimated_value)}</td>
-                    <td style={{ padding: '9px 14px' }}><span style={{ background: s.bg, color: s.text, padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700 }}>{s.label}</span></td>
+                    <td style={{ padding: '9px 14px' }}><span style={{ background: s?.bg ?? '#f3f4f6', color: s?.text ?? '#374151', padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700 }}>{s?.label ?? i.status}</span></td>
                     <td style={{ padding: '9px 14px' }}>
                       <form action={deleteInKindDonation.bind(null, i.id)}>
                         <button type="submit" style={{ fontSize: 11, background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: 6, padding: '3px 9px', cursor: 'pointer', fontWeight: 600 }}>Delete</button>

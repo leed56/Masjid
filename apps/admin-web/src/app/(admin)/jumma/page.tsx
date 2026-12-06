@@ -50,8 +50,8 @@ export default async function JummaPage({
 
       {/* Upcoming Jumma khateeb — this week & next week */}
       <div className="grid-2" style={{ marginBottom: 20 }}>
-        <KhateebCard label="This Friday"  dateStr={thisFriStr}   program={progByDate(thisFriStr)} />
-        <KhateebCard label="Next Friday"  dateStr={followFriStr} program={progByDate(followFriStr)} />
+        <KhateebCard label="This Friday"  dateStr={thisFriStr ?? ''}   program={progByDate(thisFriStr ?? '')} />
+        <KhateebCard label="Next Friday"  dateStr={followFriStr ?? ''} program={progByDate(followFriStr ?? '')} />
       </div>
 
       <div className="form-split">

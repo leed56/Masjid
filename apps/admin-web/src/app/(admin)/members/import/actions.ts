@@ -50,7 +50,7 @@ export async function previewImport(formData: FormData): Promise<ParsedRow[]> {
   const matrix = parseCSV(text)
   if (matrix.length === 0) return []
 
-  const headers = matrix[0].map(h => h.toLowerCase().trim())
+  const headers = (matrix[0] ?? []).map(h => h.toLowerCase().trim())
   const dataRows = matrix.slice(1).filter(r => r.some(c => c.trim()))
 
   return dataRows.map((row, i) => {

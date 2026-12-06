@@ -220,8 +220,8 @@ function PortalResult({ data }: { data: MemberPortalData }) {
               </div>
 
               {/* Status badge */}
-              <span style={{ background: st.bg, color: st.text, fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 999, flexShrink: 0 }}>
-                {st.label}
+              <span style={{ background: st?.bg ?? '#f3f4f6', color: st?.text ?? '#374151', fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 999, flexShrink: 0 }}>
+                {st?.label ?? fee.status}
               </span>
 
               {/* Amount */}

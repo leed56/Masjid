@@ -52,7 +52,7 @@ export default async function LettersPage() {
       {missingProfile && (
         <div style={{ background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: 10, padding: 14, marginBottom: 20, fontSize: 13, color: '#92400e' }}>
           ⚠ Your masjid logo or letterhead is not uploaded yet. Letters will use a plain header.{' '}
-          <Link href="/settings/profile" style={{ color: '#92400e', fontWeight: 700 }}>Upload now →</Link>
+          <Link href="/settings" style={{ color: '#92400e', fontWeight: 700 }}>Upload now →</Link>
         </div>
       )}
 

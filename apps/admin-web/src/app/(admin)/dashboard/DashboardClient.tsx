@@ -44,6 +44,21 @@ const LEAVE_LABELS: Record<string, string> = {
   annual: 'Annual', sick: 'Sick', emergency: 'Emergency', haj: 'Haj/Umrah', unpaid: 'Unpaid', other: 'Other',
 }
 
+const ROLE_LABELS_TA: Record<string, string> = {
+  head_moulavi: 'தலைமை மௌலவி', assistant_moulavi: 'உதவி மௌலவி', muazzin: 'முஅத்தின்',
+  madarsa_teacher: 'மதரஸா ஆசிரியர்', cleaner: 'தூய்மையாளர்', security: 'பாதுகாவலர்',
+  office_helper: 'அலுவலக உதவியாளர்', ramadan_temp: 'ரமழான் தற்காலிகம்', guest_speaker: 'விருந்தினர் பேச்சாளர்',
+}
+const LEAVE_LABELS_TA: Record<string, string> = {
+  annual: 'வருடாந்திரம்', sick: 'மருத்துவம்', emergency: 'அவசரம்', haj: 'ஹஜ்/உம்ரா', unpaid: 'சம்பளமற்றது', other: 'மற்றவை',
+}
+const WELFARE_TA_KEYS: Record<string, 'welfare_sister' | 'welfare_yateem_f' | 'welfare_yateem_o' | 'welfare_special'> = {
+  sister_under_care: 'welfare_sister',
+  yateem_father: 'welfare_yateem_f',
+  yateem_both: 'welfare_yateem_o',
+  differently_abled: 'welfare_special',
+}
+
 // ── Minimal line icons (currentColor) ─────────────────────────────────────
 const ICONS: Record<string, React.ReactNode> = {
   members:    <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
@@ -72,7 +87,7 @@ export function DashboardClient({
   const t = useT()
   const { isTamil } = useLanguage()
 
-  const [enMonthName, yearStr] = monthLabel.split(' ')
+  const [enMonthName = '', yearStr] = monthLabel.split(' ')
   const displayMonthName  = isTamil ? (TA_MONTHS[enMonthName] ?? enMonthName) : enMonthName
   const displayMonthLabel = yearStr ? `${displayMonthName} ${yearStr}` : displayMonthName
   const displayDateLabel  = isTamil
@@ -173,8 +188,8 @@ export function DashboardClient({
                 {leaves.map((l, i) => (
                   <tr key={i}>
                     <td style={{ padding: '9px 12px', fontWeight: 600, whiteSpace: 'nowrap', borderBottom: '1px solid #f5f5f2' }}>{l.name}</td>
-                    <td style={{ padding: '9px 12px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap', borderBottom: '1px solid #f5f5f2' }}>{ROLE_LABELS[l.role] ?? l.role}</td>
-                    <td style={{ padding: '9px 12px', whiteSpace: 'nowrap', borderBottom: '1px solid #f5f5f2' }}>{LEAVE_LABELS[l.type] ?? l.type}</td>
+                    <td style={{ padding: '9px 12px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap', borderBottom: '1px solid #f5f5f2' }}>{(isTamil ? ROLE_LABELS_TA[l.role] : ROLE_LABELS[l.role]) ?? l.role}</td>
+                    <td style={{ padding: '9px 12px', whiteSpace: 'nowrap', borderBottom: '1px solid #f5f5f2' }}>{(isTamil ? LEAVE_LABELS_TA[l.type] : LEAVE_LABELS[l.type]) ?? l.type}</td>
                     <td style={{ padding: '9px 12px', whiteSpace: 'nowrap', borderBottom: '1px solid #f5f5f2' }}>{formatDate(l.start)}</td>
                     <td style={{ padding: '9px 12px', whiteSpace: 'nowrap', borderBottom: '1px solid #f5f5f2' }}>{formatDate(l.end)}</td>
                     <td style={{ padding: '9px 12px', fontWeight: 700, borderBottom: '1px solid #f5f5f2' }}>{l.days}</td>
@@ -209,7 +224,7 @@ export function DashboardClient({
             return (
               <Link key={cat.value} href={`/members?welfare=${cat.value}`} style={{ textDecoration: 'none' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '9px 12px', borderRadius: 10, marginBottom: 6, background: cat.badge.bg }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: cat.badge.text }}>{cat.icon} {cat.label}</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: cat.badge.text }}>{cat.icon} {isTamil && WELFARE_TA_KEYS[cat.value] ? t(WELFARE_TA_KEYS[cat.value]!) : cat.label}</span>
                   <span style={{ fontWeight: 800, fontSize: 16, color: cat.badge.text }}>{count}</span>
                 </div>
               </Link>

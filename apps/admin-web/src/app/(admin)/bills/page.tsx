@@ -29,11 +29,12 @@ export default async function BillsPage({
   const { data: bills } = await query
 
   const { data: allBills } = await supabase.from('bills').select('amount, paid, due_date').eq('masjid_id', masjidId)
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = new Date().toISOString().split('T')[0] ?? ''
   const unpaidTotal = (allBills ?? []).filter(b => !b.paid).reduce((s, b) => s + Number(b.amount), 0)
   const overdueCount = (allBills ?? []).filter(b => !b.paid && b.due_date && b.due_date < todayStr).length
 
   const today = todayStr
+  const fiveDaysAhead = new Date(Date.now() + 5 * 864e5).toISOString().split('T')[0] ?? ''
   const masjidFunds = (funds ?? []).filter(f => f.masjid_id === masjidId)
 
   return (
@@ -76,7 +77,7 @@ export default async function BillsPage({
                 {(bills ?? []).map(b => {
                   const u = UTIL_MAP[b.utility_type]
                   const overdue = !b.paid && b.due_date && b.due_date < today
-                  const dueSoon = !b.paid && b.due_date && !overdue && b.due_date <= new Date(Date.now() + 5 * 864e5).toISOString().split('T')[0]
+                  const dueSoon = !b.paid && b.due_date && !overdue && b.due_date <= fiveDaysAhead
                   return (
                     <tr key={b.id} style={{ borderBottom: '1px solid var(--color-neutral-light)', background: overdue ? '#fef2f2' : dueSoon ? '#fffbeb' : undefined }}>
                       <td style={{ padding: '9px 14px', whiteSpace: 'nowrap', color: overdue ? 'var(--color-danger)' : undefined, fontWeight: overdue ? 700 : 400 }}>

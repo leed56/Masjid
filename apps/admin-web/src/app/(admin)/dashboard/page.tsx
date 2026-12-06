@@ -67,7 +67,7 @@ export default async function DashboardPage() {
 
   const collectionsThisMonth = (collectionsMonth ?? []).reduce((s, c) => s + Number(c.amount), 0)
   const billsUnpaid  = (billsRaw ?? []).filter(b => !b.paid).reduce((s, b) => s + Number(b.amount), 0)
-  const billsOverdue = (billsRaw ?? []).filter(b => !b.paid && b.due_date && b.due_date < todayStr).length
+  const billsOverdue = (billsRaw ?? []).filter(b => !b.paid && b.due_date && b.due_date < (todayStr ?? '')).length
   const inKindValue  = (inKindRaw ?? []).reduce((s, i) => s + Number(i.estimated_value) * Number(i.quantity ?? 1), 0)
 
   const masjid = (masjidRaw as any) ?? {}

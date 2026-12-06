@@ -65,6 +65,7 @@ export async function reorderArea(id: string, direction: 'up' | 'down', masjid_i
 
   const a = areas[idx]
   const b = areas[swapIdx]
+  if (!a || !b) return
 
   await supabase.from('masjid_areas').update({ sort_order: b.sort_order }).eq('id', a.id)
   await supabase.from('masjid_areas').update({ sort_order: a.sort_order }).eq('id', b.id)

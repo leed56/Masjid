@@ -59,10 +59,10 @@ export function RemindersClient({ fees, year, month, monthLabel, masjidName }: P
 
   function getMsg(f: FeeRow) {
     if (customMsg.trim()) return customMsg
-      .replaceAll('{name}',    f.members?.full_name ?? '')
-      .replaceAll('{amount}',  formatLKR(f.amount_due - f.amount_paid))
-      .replaceAll('{month}',   monthLabel)
-      .replaceAll('{masjid}',  masjidName)
+      .replace(/\{name\}/g,   f.members?.full_name ?? '')
+      .replace(/\{amount\}/g, formatLKR(f.amount_due - f.amount_paid))
+      .replace(/\{month\}/g,  monthLabel)
+      .replace(/\{masjid\}/g, masjidName)
     return buildMessage(f.members?.full_name ?? '', f.amount_due - f.amount_paid, monthLabel, masjidName)
   }
 

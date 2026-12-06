@@ -231,7 +231,7 @@ export async function GET() {
   const safeSlug = masjidName.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'masjid'
   const filename = `masjidhub-export-${safeSlug}-${exportDate}.zip`
 
-  return new NextResponse(zip, {
+  return new NextResponse(Buffer.from(zip), {
     headers: {
       'Content-Type':        'application/zip',
       'Content-Disposition': `attachment; filename="${filename}"`,
