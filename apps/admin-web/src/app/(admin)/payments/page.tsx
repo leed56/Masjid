@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import Link from 'next/link'
 import { formatDate, formatLKR } from '@masjidhub/utils'
 
@@ -9,7 +10,7 @@ export default async function PaymentsPage({
   searchParams: { status?: string; method?: string }
 }) {
   const supabase = await createClient()
-  const mid = await getActiveMasjidId()
+  const [{ t }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
 
   let query = supabase
     .from('payments')
@@ -27,10 +28,10 @@ export default async function PaymentsPage({
     <div>
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Income</div>
-          <h1 className="prm-title">Payments</h1>
+          <div className="prm-eyebrow">{t('dash_eyebrow_income')}</div>
+          <h1 className="prm-title">{t('nav_payments')}</h1>
         </div>
-        <Link href="/payments/collect" style={actionBtn}>+ Record Payment</Link>
+        <Link href="/payments/collect" style={actionBtn}>+ {t('btn_add')} {t('nav_payments')}</Link>
       </div>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>

@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
+import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import { formatLKR, formatDate } from '@masjidhub/utils'
 import { createRamadanProgram, updateRamadanProgram, addSponsor, deleteSponsor, addSpecialProgram, deleteSpecialProgram } from './actions'
 
@@ -24,8 +26,12 @@ export default async function RamadanPage({
   searchParams,
 }: { searchParams: { masjid_id?: string; program_id?: string; cat?: string } }) {
   const supabase = await createClient()
-  const { data: masjids } = await getMyMasjids('id, name')
-  const masjidId = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
+  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
+    getMyMasjids('id, name'),
+    getActiveMasjidId(),
+    getServerT(),
+  ])
+  const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
   const catFilter = searchParams.cat ?? 'all'
 
   const { data: programs } = await supabase
@@ -57,8 +63,8 @@ export default async function RamadanPage({
     <div>
       <div className="prm-head" style={{ marginBottom: 16 }}>
         <div>
-          <div className="prm-eyebrow">Season</div>
-          <h1 className="prm-title">Ramadan &amp; Eid</h1>
+          <div className="prm-eyebrow">{t('nav_ramadan')}</div>
+          <h1 className="prm-title">{t('nav_ramadan')}</h1>
         </div>
       </div>
 

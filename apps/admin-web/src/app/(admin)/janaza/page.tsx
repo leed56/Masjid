@@ -1,11 +1,12 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import Link from 'next/link'
 import { formatDate } from '@masjidhub/utils'
 
 export default async function JanazaPage() {
   const supabase = await createClient()
-  const mid = await getActiveMasjidId()
+  const [{ t }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
 
   const { data: announcements } = await supabase
     .from('janaza_announcements')
@@ -18,11 +19,11 @@ export default async function JanazaPage() {
     <div>
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Community</div>
-          <h1 className="prm-title">Janaza Announcements</h1>
+          <div className="prm-eyebrow">{t('dash_eyebrow_care')}</div>
+          <h1 className="prm-title">{t('nav_janaza')}</h1>
           <p style={{ fontSize: 14, color: 'var(--color-text-secondary)', marginTop: 2 }}>Inna lillahi wa inna ilayhi raji'un</p>
         </div>
-        <Link href="/janaza/add" style={addBtn}>+ Janaza Notice</Link>
+        <Link href="/janaza/add" style={addBtn}>+ {t('btn_add')}</Link>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

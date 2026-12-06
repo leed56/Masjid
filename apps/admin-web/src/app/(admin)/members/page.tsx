@@ -2,12 +2,13 @@ import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { WELFARE_CATEGORIES } from '@/components/members/welfare-categories'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 
 export default async function MembersPage({
   searchParams,
 }: { searchParams: { area?: string; welfare?: string } }) {
   const supabase      = await createClient()
-  const masjidId      = await getActiveMasjidId()
+  const [{ t }, masjidId] = await Promise.all([getServerT(), getActiveMasjidId()])
   const areaFilter    = searchParams.area    ?? 'all'
   const welfareFilter = searchParams.welfare ?? ''
 
@@ -46,13 +47,13 @@ export default async function MembersPage({
       {/* Sub-nav */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
         {[
-          { href: '/members',                  label: 'All Members' },
-          { href: '/members/fees',             label: 'Monthly Fees' },
-          { href: '/members/unpaid',           label: 'Unpaid' },
-          { href: '/members/families',         label: 'Families' },
-          { href: '/members/collector-sheet',  label: '🖨 Collector Sheet' },
-          { href: '/members/welfare-report',   label: '🤲 Welfare Report' },
-          { href: '/members/import',           label: '↑ Import CSV' },
+          { href: '/members',                  label: t('nav_members') },
+          { href: '/members/fees',             label: t('mem_monthly_fees') },
+          { href: '/members/unpaid',           label: t('mem_unpaid') },
+          { href: '/members/families',         label: t('mem_families') },
+          { href: '/members/collector-sheet',  label: `🖨 ${t('mem_collector_sheet')}` },
+          { href: '/members/welfare-report',   label: `🤲 ${t('mem_welfare_report')}` },
+          { href: '/members/import',           label: `↑ ${t('mem_import_csv')}` },
         ].map(item => (
           <Link key={item.href} href={item.href}
             style={{ padding: '6px 14px', borderRadius: 8, fontSize: 13, fontWeight: 600, background: 'white', border: '1px solid var(--color-neutral-light)', textDecoration: 'none', color: 'var(--color-text-primary)' }}>
@@ -63,12 +64,12 @@ export default async function MembersPage({
 
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Community</div>
-          <h1 className="prm-title">Members <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text-secondary)' }}>· {(allMembersRaw ?? []).length} active</span></h1>
+          <div className="prm-eyebrow">{t('dash_eyebrow_care')}</div>
+          <h1 className="prm-title">{t('nav_members')} <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text-secondary)' }}>· {(allMembersRaw ?? []).length} {t('status_active').toLowerCase()}</span></h1>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <Link href="/settings/areas" style={settingsBtn}>⚙ Manage Areas</Link>
-          <Link href="/members/add"    style={addBtn}>+ Add Member</Link>
+          <Link href="/settings/areas" style={settingsBtn}>⚙ {t('mem_manage_areas')}</Link>
+          <Link href="/members/add"    style={addBtn}>+ {t('mem_add_member')}</Link>
         </div>
       </div>
 
@@ -76,12 +77,12 @@ export default async function MembersPage({
       {totalWelfare > 0 && (
         <div style={{ marginBottom: 16 }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
-            Welfare & Support
+            {t('mem_welfare_support')}
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Link href={areaFilter !== 'all' ? `/members?area=${areaFilter}` : '/members'}
               style={{ ...welfareTab, background: !welfareFilter ? '#1a7a4a' : 'white', color: !welfareFilter ? 'white' : '#1a7a4a', borderColor: '#86efac' }}>
-              All Members
+              {t('nav_members')}
             </Link>
             {WELFARE_CATEGORIES.map(cat => {
               const count = welfareCountMap[cat.value] ?? 0
@@ -107,7 +108,7 @@ export default async function MembersPage({
         <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
           <Link href={welfareFilter ? `/members?welfare=${welfareFilter}` : '/members'}
             style={{ ...areaTab, background: areaFilter === 'all' ? 'var(--color-deep-teal)' : 'white', color: areaFilter === 'all' ? 'white' : 'var(--color-text-secondary)' }}>
-            All Areas
+            {t('mem_all_areas')}
             <span style={{ ...countBadge, background: areaFilter === 'all' ? 'rgba(255,255,255,0.25)' : 'var(--color-neutral-light)' }}>
               {(allMembersRaw ?? []).length}
             </span>
@@ -129,7 +130,7 @@ export default async function MembersPage({
           })}
           <Link href={welfareFilter ? `/members?area=unassigned&welfare=${welfareFilter}` : '/members?area=unassigned'}
             style={{ ...areaTab, background: areaFilter === 'unassigned' ? '#d97706' : 'white', color: areaFilter === 'unassigned' ? 'white' : '#d97706', borderColor: '#fcd34d' }}>
-            Unassigned
+            {t('mem_unassigned')}
           </Link>
         </div>
       )}
@@ -137,8 +138,8 @@ export default async function MembersPage({
       {/* No areas hint */}
       {(areas ?? []).length === 0 && (
         <div style={{ background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: 10, padding: 14, marginBottom: 20, fontSize: 13, color: '#92400e' }}>
-          ⚠ No areas set up yet.{' '}
-          <Link href="/settings/areas" style={{ color: '#92400e', fontWeight: 700 }}>Set up your areas →</Link>
+          ⚠ {t('mem_no_areas_hint')}{' '}
+          <Link href="/settings/areas" style={{ color: '#92400e', fontWeight: 700 }}>{t('mem_set_up_areas')} →</Link>
         </div>
       )}
 
@@ -146,11 +147,11 @@ export default async function MembersPage({
       {(welfareFilter || areaFilter !== 'all') && (
         <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 8, padding: '8px 14px', marginBottom: 16, fontSize: 13, color: '#166534', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>
-            Showing {(members ?? []).length} member{(members ?? []).length !== 1 ? 's' : ''}
+            {t('gen_show_members')} {(members ?? []).length} {t('gen_members')}
             {welfareFilter && <> · <strong>{WELFARE_CATEGORIES.find(c => c.value === welfareFilter)?.label}</strong></>}
-            {areaFilter !== 'all' && areaFilter !== 'unassigned' && <> · area <strong>{(areas ?? []).find(a => a.id === areaFilter)?.name}</strong></>}
+            {areaFilter !== 'all' && areaFilter !== 'unassigned' && <> · {t('mem_area')} <strong>{(areas ?? []).find(a => a.id === areaFilter)?.name}</strong></>}
           </span>
-          <Link href="/members" style={{ fontSize: 12, color: '#166534', fontWeight: 700 }}>Clear filters</Link>
+          <Link href="/members" style={{ fontSize: 12, color: '#166534', fontWeight: 700 }}>{t('gen_clear_filter')}</Link>
         </div>
       )}
 
@@ -159,7 +160,7 @@ export default async function MembersPage({
         <table className="prm-table">
           <thead>
             <tr>
-              {['Code', 'Name', 'Welfare', 'Area', 'Location', 'Phone', 'Status'].map(h => (
+              {[t('mem_member_code'), t('mem_full_name'), t('dash_eyebrow_care'), t('mem_area'), t('mem_location'), t('mem_phone'), t('mem_status')].map(h => (
                 <th key={h} className="prm-th">{h}</th>
               ))}
             </tr>

@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import { MONTH_NAMES } from '@masjidhub/config'
 import { formatLKR } from '@masjidhub/utils'
 import { PrintButton } from './PrintButton'
@@ -8,7 +9,7 @@ export default async function CollectorSheetPage({
   searchParams,
 }: { searchParams: { year?: string; month?: string; area?: string } }) {
   const supabase  = await createClient()
-  const masjidId  = await getActiveMasjidId()
+  const [{ t }, masjidId] = await Promise.all([getServerT(), getActiveMasjidId()])
   const { data: mjRow } = await supabase.from('masjids').select('name, address, phone').eq('id', masjidId).maybeSingle()
   const masjid    = (mjRow as any) ?? {}
 
@@ -73,13 +74,13 @@ export default async function CollectorSheetPage({
             </select>
           </div>
           <div>
-            <label style={{ fontSize: 12, color: 'var(--color-text-secondary)', display: 'block', marginBottom: 4 }}>Area</label>
+            <label style={{ fontSize: 12, color: 'var(--color-text-secondary)', display: 'block', marginBottom: 4 }}>{t('mem_area')}</label>
             <select name="area" style={sel} defaultValue={areaFilter}>
-              <option value="all">All Areas</option>
+              <option value="all">{t('mem_all_areas')}</option>
               {(areas ?? []).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
           </div>
-          <button type="submit" style={filterBtn}>View</button>
+          <button type="submit" style={filterBtn}>{t('btn_filter')}</button>
         </form>
         <PrintButton />
       </div>
@@ -101,13 +102,13 @@ export default async function CollectorSheetPage({
           <div style={{ fontSize: 18, fontWeight: 800, color: '#1a7a4a' }}>{masjid.name ?? 'Masjid'}</div>
           {masjid.address && <div style={{ fontSize: 12, color: '#666', marginTop: 2 }}>{masjid.address}</div>}
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-            <div style={{ fontSize: 14, fontWeight: 700 }}>Fee Collection Sheet — {monthLabel}</div>
-            <div style={{ fontSize: 12, color: '#666' }}>Printed: {printDate}</div>
+            <div style={{ fontSize: 14, fontWeight: 700 }}>{t('col_sheet_title')} — {monthLabel}</div>
+            <div style={{ fontSize: 12, color: '#666' }}>{printDate}</div>
           </div>
           <div style={{ display: 'flex', gap: 20, marginTop: 6, fontSize: 13 }}>
-            <span>Total Unpaid: <strong>{filteredRows.length} members</strong></span>
-            <span>Total Due: <strong>{formatLKR(totalDue)}</strong></span>
-            {areaFilter !== 'all' && <span>Area: <strong>{(areas ?? []).find(a => a.id === areaFilter)?.name}</strong></span>}
+            <span>{t('col_unpaid')}: <strong>{filteredRows.length} {t('gen_members')}</strong></span>
+            <span>{t('col_grand_total')}: <strong>{formatLKR(totalDue)}</strong></span>
+            {areaFilter !== 'all' && <span>{t('mem_area')}: <strong>{(areas ?? []).find(a => a.id === areaFilter)?.name}</strong></span>}
           </div>
         </div>
 
@@ -127,12 +128,12 @@ export default async function CollectorSheetPage({
               <thead>
                 <tr style={{ background: '#f9fafb' }}>
                   <th style={th}>#</th>
-                  <th style={th}>Member</th>
-                  <th style={th}>Location</th>
-                  <th style={th}>Phone</th>
-                  <th style={th}>Amount</th>
-                  <th style={th}>Status</th>
-                  <th style={{ ...th, width: 80 }}>Signature</th>
+                  <th style={th}>{t('mem_full_name')}</th>
+                  <th style={th}>{t('mem_location')}</th>
+                  <th style={th}>{t('mem_phone')}</th>
+                  <th style={th}>{t('mem_fee')}</th>
+                  <th style={th}>{t('mem_status')}</th>
+                  <th style={{ ...th, width: 80 }}>{t('col_signature')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -162,7 +163,7 @@ export default async function CollectorSheetPage({
                 })}
                 {/* Area total row */}
                 <tr style={{ background: '#f0fdf4', borderTop: '2px solid #86efac' }}>
-                  <td colSpan={4} style={{ ...td, fontWeight: 700, fontSize: 12 }}>Area Total</td>
+                  <td colSpan={4} style={{ ...td, fontWeight: 700, fontSize: 12 }}>{t('col_area_total')}</td>
                   <td style={{ ...td, fontWeight: 800, color: '#1a7a4a' }}>{formatLKR(rows!.reduce((s, r) => s + rowBalance(r), 0))}</td>
                   <td /><td />
                 </tr>
@@ -174,7 +175,7 @@ export default async function CollectorSheetPage({
         {/* Grand total */}
         {sortedGroups.length > 0 && (
           <div style={{ border: '2px solid #1a7a4a', borderRadius: 8, padding: '10px 16px', display: 'flex', justifyContent: 'space-between', marginTop: 12 }}>
-            <span style={{ fontWeight: 700, fontSize: 14 }}>GRAND TOTAL — {monthLabel}</span>
+            <span style={{ fontWeight: 700, fontSize: 14 }}>{t('col_grand_total')} — {monthLabel}</span>
             <span style={{ fontWeight: 800, fontSize: 16, color: '#1a7a4a' }}>{formatLKR(totalDue)}</span>
           </div>
         )}

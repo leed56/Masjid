@@ -10,6 +10,11 @@ const TA_MONTHS: Record<string, string> = {
   May: 'மே', June: 'ஜூன்', July: 'ஜூலை', August: 'ஆகஸ்ட்',
   September: 'செப்டம்பர்', October: 'அக்டோபர்', November: 'நவம்பர்', December: 'டிசம்பர்',
 }
+const SI_MONTHS: Record<string, string> = {
+  January: 'ජනවාරි', February: 'පෙබරවාරි', March: 'මාර්තු', April: 'අප්‍රේල්',
+  May: 'මැයි', June: 'ජූනි', July: 'ජූලි', August: 'අගෝස්තු',
+  September: 'සැප්තැම්බර්', October: 'ඔක්තෝබර්', November: 'නොවැම්බර්', December: 'දෙසැම්බර්',
+}
 
 interface Props {
   totalMembers:       number
@@ -85,13 +90,13 @@ export function DashboardClient({
   collectionsThisMonth, billsUnpaid, billsOverdue, pendingLeave, inKindValue, leaves,
 }: Props) {
   const t = useT()
-  const { isTamil } = useLanguage()
+  const { lang, isTamil, isSinhala } = useLanguage()
 
   const [enMonthName = '', yearStr] = monthLabel.split(' ')
-  const displayMonthName  = isTamil ? (TA_MONTHS[enMonthName] ?? enMonthName) : enMonthName
+  const displayMonthName  = isTamil ? (TA_MONTHS[enMonthName] ?? enMonthName) : isSinhala ? (SI_MONTHS[enMonthName] ?? enMonthName) : enMonthName
   const displayMonthLabel = yearStr ? `${displayMonthName} ${yearStr}` : displayMonthName
-  const displayDateLabel  = isTamil
-    ? new Intl.DateTimeFormat('ta-LK', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
+  const displayDateLabel  = lang !== 'en'
+    ? new Intl.DateTimeFormat(isTamil ? 'ta-LK' : 'si-LK', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
     : dateLabel
 
   const totalDue      = feeRows.reduce((s, r) => s + r.amount_due, 0)

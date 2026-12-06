@@ -1,11 +1,12 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import Link from 'next/link'
 import { formatDate, formatLKR } from '@masjidhub/utils'
 
 export default async function SlipsPage() {
   const supabase = await createClient()
-  const mid = await getActiveMasjidId()
+  const [{ t }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
 
   const { data: pending } = await supabase
     .from('payments')
@@ -19,11 +20,11 @@ export default async function SlipsPage() {
     <div>
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Approvals</div>
-          <h1 className="prm-title">Payment Slips</h1>
+          <div className="prm-eyebrow">{t('dash_pending_review')}</div>
+          <h1 className="prm-title">{t('nav_slips')}</h1>
         </div>
         <span style={{ background: '#fee2e2', color: '#991b1b', padding: '6px 14px', borderRadius: 999, fontSize: 13, fontWeight: 700 }}>
-          {pending?.length ?? 0} pending
+          {pending?.length ?? 0} {t('rem_pending')}
         </span>
       </div>
 

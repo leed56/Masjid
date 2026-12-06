@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
+import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import { formatLKR } from '@masjidhub/utils'
 import { MONTH_NAMES } from '@masjidhub/config'
 import { createClass, enrollStudent, generateMadarsaFees, recordMadarsaPayment } from './actions'
@@ -8,10 +10,13 @@ export default async function MadarsaPage({
   searchParams,
 }: { searchParams: { masjid_id?: string; tab?: string; class_id?: string; year?: string; month?: string } }) {
   const supabase  = await createClient()
-  const { data: masjids } = await getMyMasjids('id, name')
-  const { data: staffList } = await supabase.from('staff').select('id, full_name').eq('masjid_id', masjids?.[0]?.id ?? '').in('role', ['madarsa_teacher'])
-
-  const masjidId  = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
+  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
+    getMyMasjids('id, name'),
+    getActiveMasjidId(),
+    getServerT(),
+  ])
+  const masjidId  = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
+  const { data: staffList } = await supabase.from('staff').select('id, full_name').eq('masjid_id', masjidId).in('role', ['madarsa_teacher'])
   const tab       = searchParams.tab ?? 'classes'
   const now       = new Date()
   const year      = Number(searchParams.year  ?? now.getFullYear())
@@ -49,8 +54,8 @@ export default async function MadarsaPage({
     <div>
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Education</div>
-          <h1 className="prm-title">Madarsa</h1>
+          <div className="prm-eyebrow">{t('dash_eyebrow_care')}</div>
+          <h1 className="prm-title">{t('nav_madarsa')}</h1>
         </div>
       </div>
 

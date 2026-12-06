@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
+import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import { formatDate } from '@masjidhub/utils'
 import { addLeave, deleteLeave } from './actions'
 
@@ -22,8 +24,12 @@ export default async function StaffLeavePage({
   searchParams,
 }: { searchParams: { masjid_id?: string } }) {
   const supabase = await createClient()
-  const { data: masjids } = await getMyMasjids('id, name')
-  const masjidId = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
+  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
+    getMyMasjids('id, name'),
+    getActiveMasjidId(),
+    getServerT(),
+  ])
+  const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
   const todayStr = new Date().toISOString().split('T')[0]
 
   const { data: staff } = await supabase
@@ -45,8 +51,8 @@ export default async function StaffLeavePage({
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 6 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>Staff Leave &amp; Vacation</h1>
-        <a href={`/staff?masjid_id=${masjidId}`} style={{ background: 'var(--color-primary-green)', color: 'white', borderRadius: 8, padding: '8px 16px', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>+ Add / Manage Staff</a>
+        <h1 style={{ fontSize: 22, fontWeight: 700 }}>{t('nav_leave')}</h1>
+        <a href={`/staff?masjid_id=${masjidId}`} style={{ background: 'var(--color-primary-green)', color: 'white', borderRadius: 8, padding: '8px 16px', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>+ {t('btn_manage')} {t('nav_staff')}</a>
       </div>
       <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 20 }}>
         Record board-approved leave here — staff member, the dates, and how many days.

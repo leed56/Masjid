@@ -1,11 +1,12 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import { createArea, reorderArea } from './actions'
 import { DeleteAreaButton } from './DeleteAreaButton'
 
 export default async function AreasSettingsPage() {
   const supabase = await createClient()
-  const masjidId = await getActiveMasjidId()
+  const [{ t }, masjidId] = await Promise.all([getServerT(), getActiveMasjidId()])
 
   const { data: mjRow } = await supabase.from('masjids').select('name').eq('id', masjidId).maybeSingle()
   const masjidName = (mjRow as any)?.name ?? ''
@@ -36,7 +37,7 @@ export default async function AreasSettingsPage() {
 
   return (
     <div style={{ maxWidth: 620 }}>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Area Management</h1>
+      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>{t('mem_manage_areas')}</h1>
       <p style={{ color: 'var(--color-text-secondary)', fontSize: 14, marginBottom: 24 }}>
         Define how <strong>{masjidName}</strong> divides its community — by road, block, apartment, or any grouping you use.
         Members are assigned to an area when registered.

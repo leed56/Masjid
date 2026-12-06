@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import Link from 'next/link'
 import { formatDate } from '@masjidhub/utils'
 import { updateAnnouncementStatus } from './actions'
@@ -27,7 +28,7 @@ export default async function AnnouncementsPage({
   searchParams: { category?: string; status?: string }
 }) {
   const supabase     = await createClient()
-  const mid          = await getActiveMasjidId()
+  const [{ t }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
   const category     = searchParams.category ?? 'all'
   const statusFilter = searchParams.status ?? ''
 
@@ -46,10 +47,10 @@ export default async function AnnouncementsPage({
     <div>
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Updates</div>
-          <h1 className="prm-title">Announcements</h1>
+          <div className="prm-eyebrow">{t('dash_eyebrow_updates')}</div>
+          <h1 className="prm-title">{t('nav_announcements')}</h1>
         </div>
-        <Link href="/announcements/add" style={addBtn}>+ New Announcement</Link>
+        <Link href="/announcements/add" style={addBtn}>+ {t('btn_add')}</Link>
       </div>
 
       {/* Category tabs */}

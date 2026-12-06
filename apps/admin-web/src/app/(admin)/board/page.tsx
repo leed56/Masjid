@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import Link from 'next/link'
 import { addBoardMember, deleteBoardMember, endCurrentTerm } from './actions'
 
@@ -24,7 +25,7 @@ type BoardMember = { id: string; name: string; position: string; phone: string |
 
 export default async function BoardPage() {
   const supabase = await createClient()
-  const masjidId = await getActiveMasjidId()
+  const [{ t }, masjidId] = await Promise.all([getServerT(), getActiveMasjidId()])
   const today    = new Date().toISOString().split('T')[0]
 
   const { data: all } = await supabase
@@ -60,8 +61,8 @@ export default async function BoardPage() {
     <div>
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Governance</div>
-          <h1 className="prm-title">Board &amp; Committee</h1>
+          <div className="prm-eyebrow">{t('dash_eyebrow_team')}</div>
+          <h1 className="prm-title">{t('nav_board')}</h1>
         </div>
       </div>
       <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 20 }}>

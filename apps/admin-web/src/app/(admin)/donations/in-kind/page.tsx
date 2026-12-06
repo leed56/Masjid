@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
 import { formatLKR, formatDate } from '@masjidhub/utils'
 import { createInKindDonation, deleteInKindDonation } from './actions'
+import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 
 const CATEGORIES: { value: string; label: string; icon: string }[] = [
   { value: 'vehicle',   label: 'Vehicle',        icon: '🚐' },
@@ -25,8 +27,8 @@ export default async function InKindPage({
   searchParams,
 }: { searchParams: { masjid_id?: string } }) {
   const supabase = await createClient()
-  const { data: masjids } = await getMyMasjids('id, name')
-  const masjidId = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
+  const [{ data: masjids }, activeMid, { t }] = await Promise.all([getMyMasjids('id, name'), getActiveMasjidId(), getServerT()])
+  const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
 
   const { data: items } = await supabase
     .from('in_kind_donations')
@@ -42,9 +44,9 @@ export default async function InKindPage({
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>In-Kind Donations</h1>
+        <h1 style={{ fontSize: 22, fontWeight: 700 }}>{t('nav_in_kind')}</h1>
         <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--color-gold)' }}>
-          Est. Value: {formatLKR(totalValue)}
+          {t('dash_estimated_value')}: {formatLKR(totalValue)}
         </div>
       </div>
 

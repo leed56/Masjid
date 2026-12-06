@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
+import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import Link from 'next/link'
 import { formatLKR } from '@masjidhub/utils'
 import { addStaff, setStaffInactive } from './actions'
@@ -21,8 +23,12 @@ export default async function StaffPage({
   searchParams,
 }: { searchParams: { masjid_id?: string } }) {
   const supabase = await createClient()
-  const { data: masjids } = await getMyMasjids('id, name')
-  const masjidId = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
+  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
+    getMyMasjids('id, name'),
+    getActiveMasjidId(),
+    getServerT(),
+  ])
+  const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
 
   const { data: staff } = await supabase
     .from('staff').select('*').eq('masjid_id', masjidId).eq('status', 'active').order('role')
@@ -31,12 +37,12 @@ export default async function StaffPage({
     <div>
       <div className="prm-head" style={{ marginBottom: 6 }}>
         <div>
-          <div className="prm-eyebrow">Team</div>
-          <h1 className="prm-title">Staff</h1>
+          <div className="prm-eyebrow">{t('dash_eyebrow_team')}</div>
+          <h1 className="prm-title">{t('nav_staff')}</h1>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <Link href="/staff/leave" style={linkBtn}>🌴 Staff Leave →</Link>
-          <Link href="/salaries" style={linkBtn}>💰 Salaries →</Link>
+          <Link href="/staff/leave" style={linkBtn}>🌴 {t('nav_leave')} →</Link>
+          <Link href="/salaries" style={linkBtn}>💰 {t('nav_salaries')} →</Link>
         </div>
       </div>
       <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 20 }}>

@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
 import { formatDate } from '@masjidhub/utils'
+import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 
 const ACTION_COLORS: Record<string, string> = {
   payment_approved:        '#16a34a',
@@ -23,8 +25,8 @@ export default async function AuditLogPage({
   const entity    = searchParams.entity ?? ''
   const PAGE_SIZE = 50
 
-  const { data: masjids } = await getMyMasjids('id, name')
-  const masjidId = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
+  const [{ data: masjids }, activeMid, { t }] = await Promise.all([getMyMasjids('id, name'), getActiveMasjidId(), getServerT()])
+  const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
 
   let query = supabase
     .from('audit_logs')
@@ -41,7 +43,7 @@ export default async function AuditLogPage({
 
   return (
     <div>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 24 }}>Audit Log</h1>
+      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 24 }}>{t('nav_audit')}</h1>
 
       {/* Filters */}
       <form method="GET" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 20 }}>

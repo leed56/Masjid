@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import Link from 'next/link'
 import { formatLKR } from '@masjidhub/utils'
 import { MONTH_NAMES } from '@masjidhub/config'
@@ -21,7 +22,7 @@ export default async function SalariesPage({
   searchParams,
 }: { searchParams: { year?: string; month?: string } }) {
   const supabase = await createClient()
-  const mid   = await getActiveMasjidId()
+  const [{ t }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
   const now   = new Date()
   const year  = Number(searchParams.year  ?? now.getFullYear())
   const month = Number(searchParams.month ?? now.getMonth() + 1)
@@ -43,12 +44,12 @@ export default async function SalariesPage({
     <div>
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Payroll</div>
-          <h1 className="prm-title">Salaries · {monthLabel}</h1>
+          <div className="prm-eyebrow">{t('dash_eyebrow_team')}</div>
+          <h1 className="prm-title">{t('nav_salaries')} · {monthLabel}</h1>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <MonthNav year={year} month={month} />
-          <Link href="/salaries/staff/add" style={actionBtn}>+ Add Staff</Link>
+          <Link href="/salaries/staff/add" style={actionBtn}>+ {t('btn_add')} {t('nav_staff')}</Link>
         </div>
       </div>
 

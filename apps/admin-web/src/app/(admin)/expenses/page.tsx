@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
+import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import Link from 'next/link'
 import { formatDate, formatLKR } from '@masjidhub/utils'
 import { approveExpense, softDeleteExpense } from './actions'
@@ -33,10 +35,12 @@ export default async function ExpensesPage({
   searchParams,
 }: { searchParams: { status?: string } }) {
   const supabase = await createClient()
+  const [{ t }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
 
   let query = supabase
     .from('expenses')
     .select('*, funds(name)')
+    .eq('masjid_id', mid)
     .is('deleted_at', null)
     .order('expense_date', { ascending: false })
     .limit(100)
@@ -45,7 +49,7 @@ export default async function ExpensesPage({
 
   const [{ data: expenses }, { data: funds }, { data: masjids }] = await Promise.all([
     query,
-    supabase.from('funds').select('id, name, masjid_id').eq('status', 'active'),
+    supabase.from('funds').select('id, name, masjid_id').eq('masjid_id', mid).eq('status', 'active'),
     getMyMasjids('id, name'),
   ])
 
@@ -59,10 +63,10 @@ export default async function ExpensesPage({
     <div>
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Outflow</div>
-          <h1 className="prm-title">Expenses</h1>
+          <div className="prm-eyebrow">{t('dash_eyebrow_outflow')}</div>
+          <h1 className="prm-title">{t('nav_expenses')}</h1>
         </div>
-        <Link href="/expenses/add" style={actionBtn}>+ Add Expense</Link>
+        <Link href="/expenses/add" style={actionBtn}>+ {t('btn_add')} {t('nav_expenses')}</Link>
       </div>
 
       {/* Summary */}

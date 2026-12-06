@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import Link from 'next/link'
 
 const LETTER_TYPES = [
@@ -35,7 +36,7 @@ const LETTER_TYPES = [
 
 export default async function LettersPage() {
   const supabase = await createClient()
-  const masjidId = await getActiveMasjidId()
+  const [{ t }, masjidId] = await Promise.all([getServerT(), getActiveMasjidId()])
   const { data: masjid } = masjidId
     ? await supabase.from('masjids').select('name, logo_url, letterhead_url, profile_complete').eq('id', masjidId).maybeSingle()
     : { data: null }
@@ -44,7 +45,7 @@ export default async function LettersPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 6 }}>Letters & Documents</h1>
+      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 6 }}>{t('nav_letters')}</h1>
       <p style={{ color: 'var(--color-text-secondary)', fontSize: 14, marginBottom: 24 }}>
         AI-generated official letters on your masjid letterhead
       </p>

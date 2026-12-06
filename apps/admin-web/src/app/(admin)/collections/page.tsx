@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
+import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import { formatLKR, formatDate } from '@masjidhub/utils'
 import { createCollection, deleteCollection } from './actions'
 
@@ -17,8 +19,12 @@ export default async function CollectionsPage({
   searchParams,
 }: { searchParams: { masjid_id?: string; type?: string } }) {
   const supabase = await createClient()
-  const { data: masjids } = await getMyMasjids('id, name')
-  const masjidId = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
+  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
+    getMyMasjids('id, name'),
+    getActiveMasjidId(),
+    getServerT(),
+  ])
+  const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
   const typeFilter = searchParams.type ?? 'all'
 
   const { data: funds } = await supabase
@@ -47,11 +53,11 @@ export default async function CollectionsPage({
     <div>
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Income</div>
-          <h1 className="prm-title">Collections</h1>
+          <div className="prm-eyebrow">{t('dash_eyebrow_income')}</div>
+          <h1 className="prm-title">{t('nav_collections')}</h1>
         </div>
         <div style={{ background: 'linear-gradient(125deg,#0F5E6B,#1A7A4A)', color: 'white', borderRadius: 14, padding: '12px 22px', boxShadow: '0 6px 18px rgba(15,94,107,0.22)' }}>
-          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.6px', textTransform: 'uppercase', opacity: 0.85 }}>Total Collected</div>
+          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.6px', textTransform: 'uppercase', opacity: 0.85 }}>{t('dash_collected')}</div>
           <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.4px', marginTop: 2 }}>{formatLKR(grandTotal)}</div>
         </div>
       </div>

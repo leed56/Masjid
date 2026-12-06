@@ -3,9 +3,10 @@
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { Lang } from '@/lib/i18n/translations'
 
-const LANGS: { code: Lang; label: string; sub: string }[] = [
-  { code: 'en', label: 'English', sub: 'EN' },
-  { code: 'ta', label: 'தமிழ்',   sub: 'TA' },
+const LANGS: { code: Lang; label: string; sub?: string }[] = [
+  { code: 'en', label: 'English' },
+  { code: 'ta', label: 'தமிழ்',   sub: 'Tamil' },
+  { code: 'si', label: 'සිංහල',   sub: 'Sinhala' },
 ]
 
 export function LanguageSwitcher() {
@@ -18,6 +19,7 @@ export function LanguageSwitcher() {
         return (
           <button
             key={l.code}
+            type="button"
             onClick={() => setLang(l.code)}
             title={l.label}
             style={{
@@ -38,8 +40,8 @@ export function LanguageSwitcher() {
               lineHeight:   1.2,
             }}
           >
-            <span style={{ fontSize: l.code === 'ta' ? 13 : 12, fontWeight: active ? 700 : 500 }}>{l.label}</span>
-            {l.code === 'ta' && <span style={{ fontSize: 9, opacity: 0.6, letterSpacing: 0.5 }}>Tamil</span>}
+            <span style={{ fontSize: l.code === 'en' ? 12 : 13, fontWeight: active ? 700 : 500 }}>{l.label}</span>
+            {l.sub && <span style={{ fontSize: 9, opacity: 0.6, letterSpacing: 0.5 }}>{l.sub}</span>}
           </button>
         )
       })}

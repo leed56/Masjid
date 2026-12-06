@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
+import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import Link from 'next/link'
 import { formatLKR, formatDate } from '@masjidhub/utils'
 import { addDonation, updateProjectStatus } from './actions'
@@ -15,9 +17,13 @@ export default async function ProjectsPage({
   searchParams,
 }: { searchParams: { masjid_id?: string; project_id?: string; status?: string } }) {
   const supabase  = await createClient()
-  const { data: masjids } = await getMyMasjids('id, name')
+  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
+    getMyMasjids('id, name'),
+    getActiveMasjidId(),
+    getServerT(),
+  ])
   const { data: funds }   = await supabase.from('funds').select('id, name, masjid_id').eq('status', 'active')
-  const masjidId  = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
+  const masjidId  = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
   const statusFilter = searchParams.status ?? 'active'
 
   let q = supabase
@@ -42,10 +48,10 @@ export default async function ProjectsPage({
     <div>
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Development</div>
-          <h1 className="prm-title">Development Projects</h1>
+          <div className="prm-eyebrow">{t('dash_eyebrow_treasury')}</div>
+          <h1 className="prm-title">{t('nav_projects')}</h1>
         </div>
-        <Link href="/projects/add" style={addBtn}>+ New Project</Link>
+        <Link href="/projects/add" style={addBtn}>+ {t('btn_add')}</Link>
       </div>
 
       {/* Status tabs */}

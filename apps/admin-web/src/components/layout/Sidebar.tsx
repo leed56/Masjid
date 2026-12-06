@@ -14,17 +14,17 @@ import { useT, useLanguage } from '@/lib/i18n/LanguageContext'
 import { TranslationKey, translations } from '@/lib/i18n/translations'
 
 type NavItem = { href: string; key: TranslationKey; Icon: LucideIcon }
-type NavGroup = { id: string; en: string; ta: string; items: NavItem[] }
+type NavGroup = { id: string; en: string; ta: string; si: string; items: NavItem[] }
 
 const NAV_GROUPS: NavGroup[] = [
-  { id: 'overview', en: 'Overview', ta: 'மேலோட்டம்', items: [
+  { id: 'overview', en: 'Overview', ta: 'மேலோட்டம்', si: 'සාරාංශය', items: [
     { href: '/dashboard', key: 'nav_dashboard', Icon: LayoutDashboard },
   ]},
-  { id: 'members', en: 'Members', ta: 'உறுப்பினர்கள்', items: [
+  { id: 'members', en: 'Members', ta: 'உறுப்பினர்கள்', si: 'සාමාජිකයන්', items: [
     { href: '/members',       key: 'nav_members', Icon: Users },
     { href: '/settings/areas', key: 'nav_areas',  Icon: MapPin },
   ]},
-  { id: 'finance', en: 'Finance', ta: 'நிதி', items: [
+  { id: 'finance', en: 'Finance', ta: 'நிதி', si: 'මූල්‍ය', items: [
     { href: '/payments',          key: 'nav_payments',    Icon: HandCoins },
     { href: '/slips',             key: 'nav_slips',       Icon: Receipt },
     { href: '/collections',       key: 'nav_collections', Icon: Coins },
@@ -34,13 +34,13 @@ const NAV_GROUPS: NavGroup[] = [
     { href: '/expenses',          key: 'nav_expenses',    Icon: TrendingDown },
     { href: '/reports',           key: 'nav_reports',     Icon: BarChart3 },
   ]},
-  { id: 'team', en: 'Team', ta: 'ஊழியர்கள்', items: [
+  { id: 'team', en: 'Team', ta: 'ஊழியர்கள்', si: 'කාර්ය මණ්ඩලය', items: [
     { href: '/staff',       key: 'nav_staff',    Icon: UserCog },
     { href: '/salaries',    key: 'nav_salaries', Icon: CircleDollarSign },
     { href: '/staff/leave', key: 'nav_leave',    Icon: CalendarOff },
     { href: '/board',       key: 'nav_board',    Icon: UsersRound },
   ]},
-  { id: 'community', en: 'Community', ta: 'சமூகம்', items: [
+  { id: 'community', en: 'Community', ta: 'சமூகம்', si: 'ප්‍රජාව', items: [
     { href: '/reminders',     key: 'nav_reminders',     Icon: Bell },
     { href: '/announcements', key: 'nav_announcements', Icon: Megaphone },
     { href: '/letters',       key: 'nav_letters',       Icon: Mail },
@@ -49,7 +49,7 @@ const NAV_GROUPS: NavGroup[] = [
     { href: '/ramadan',       key: 'nav_ramadan',       Icon: MoonStar },
     { href: '/madarsa',       key: 'nav_madarsa',       Icon: BookOpen },
   ]},
-  { id: 'system', en: 'System', ta: 'அமைப்பு', items: [
+  { id: 'system', en: 'System', ta: 'அமைப்பு', si: 'පද්ධතිය', items: [
     { href: '/projects',          key: 'nav_projects', Icon: Building2 },
     { href: '/audit',             key: 'nav_audit',    Icon: History },
     { href: '/settings/branches', key: 'nav_branches', Icon: Network },
@@ -63,7 +63,8 @@ const STORE_KEY = 'mh_sidebar_collapsed'
 export function Sidebar({ open = false, isSuperAdmin = false, masjidName, masjidLogo, onNavigate }: { open?: boolean; isSuperAdmin?: boolean; masjidName?: string; masjidLogo?: string; onNavigate?: () => void }) {
   const pathname = usePathname()
   const t        = useT()
-  const { isTamil } = useLanguage()
+  const { lang, isTamil } = useLanguage()
+  const isNonEn = lang !== 'en'
 
   // Longest matching href wins (so /staff doesn't light up on /staff/leave)
   const activeHref = ALL_HREFS
@@ -129,14 +130,14 @@ export function Sidebar({ open = false, isSuperAdmin = false, masjidName, masjid
                   textTransform: 'uppercase', fontFamily: 'inherit',
                 }}
               >
-                <span>{isTamil ? group.ta : group.en}</span>
+                <span>{lang === 'ta' ? group.ta : lang === 'si' ? group.si : group.en}</span>
                 {isOpen ? <ChevronDown size={13} style={{ opacity: 0.55 }} /> : <ChevronRight size={13} style={{ opacity: 0.55 }} />}
               </button>
 
               {isOpen && group.items.map(item => {
                 const active  = item.href === activeHref
-                const taLabel = t(item.key)
-                const enLabel = translations.en[item.key]
+                const locLabel = t(item.key)
+                const enLabel  = translations.en[item.key]
                 return (
                   <Link
                     key={item.href}
@@ -152,11 +153,11 @@ export function Sidebar({ open = false, isSuperAdmin = false, masjidName, masjid
                     }}
                   >
                     <item.Icon size={17} strokeWidth={2} style={{ flexShrink: 0, opacity: active ? 1 : 0.85 }} />
-                    <span style={{ display: 'flex', flexDirection: 'column', gap: isTamil ? 1 : 0, minWidth: 0 }}>
-                      <span style={{ fontSize: isTamil ? 13 : 13.5, fontWeight: active ? 700 : 400, lineHeight: 1.3 }}>
-                        {taLabel}
+                    <span style={{ display: 'flex', flexDirection: 'column', gap: isNonEn ? 1 : 0, minWidth: 0 }}>
+                      <span style={{ fontSize: isNonEn ? 13 : 13.5, fontWeight: active ? 700 : 400, lineHeight: 1.3 }}>
+                        {locLabel}
                       </span>
-                      {isTamil && (
+                      {isNonEn && (
                         <span style={{ fontSize: 10, opacity: 0.5, fontWeight: 400, lineHeight: 1.1 }}>{enLabel}</span>
                       )}
                     </span>

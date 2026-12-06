@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import Link from 'next/link'
 import { formatLKR, formatDate, getCurrentYearMonth, getMonthDateRange } from '@masjidhub/utils'
 import { MONTH_NAMES } from '@masjidhub/config'
@@ -17,9 +18,10 @@ export default async function ReportsPage({
   const month       = Math.min(12, Math.max(1, Number(searchParams.month ?? current.month)))
   const { start, end } = getMonthDateRange(year, month)
 
-  const [{ data: masjids }, activeMid] = await Promise.all([
+  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
     getMyMasjids('id, name'),
     getActiveMasjidId(),
+    getServerT(),
   ])
   const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
 
@@ -117,11 +119,11 @@ export default async function ReportsPage({
   const monthLabel = `${MONTH_NAMES[month - 1]} ${year}`
 
   const REPORTS = [
-    { id: 'collection', label: 'Monthly Collection' },
-    { id: 'unpaid',     label: 'Unpaid Members'     },
-    { id: 'funds',      label: 'Fund Balances'      },
-    { id: 'expenses',   label: 'Expense Summary'    },
-    { id: 'salaries',   label: 'Salary Summary'     },
+    { id: 'collection', label: t('dash_fee_collection') },
+    { id: 'unpaid',     label: t('mem_unpaid')          },
+    { id: 'funds',      label: t('dash_fund_balances')  },
+    { id: 'expenses',   label: t('nav_expenses')        },
+    { id: 'salaries',   label: t('nav_salaries')        },
   ]
 
   // Build CSV export URL
@@ -131,10 +133,10 @@ export default async function ReportsPage({
     <div>
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Insights</div>
-          <h1 className="prm-title">Reports</h1>
+          <div className="prm-eyebrow">{t('nav_reports')}</div>
+          <h1 className="prm-title">{t('nav_reports')}</h1>
         </div>
-        <a href={csvHref} style={exportBtn}>⬇ Export CSV</a>
+        <a href={csvHref} style={exportBtn}>⬇ {t('btn_export')} CSV</a>
       </div>
 
       {/* Report type tabs */}
@@ -169,7 +171,7 @@ export default async function ReportsPage({
             </select>
           </>
         )}
-        <button type="submit" style={filterBtn}>Apply</button>
+        <button type="submit" style={filterBtn}>{t('btn_filter')}</button>
       </form>
 
       {/* Summary cards */}

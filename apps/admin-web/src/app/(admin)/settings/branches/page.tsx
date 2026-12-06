@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import { createBranch, deactivateBranch } from './actions'
 
 const TYPES = [
@@ -16,7 +17,7 @@ export default async function BranchesPage({ searchParams }: { searchParams: { e
   const { data: { user } } = await supabase.auth.getUser()
   const admin = createAdminClient()
 
-  const activeId = await getActiveMasjidId()
+  const [{ t }, activeId] = await Promise.all([getServerT(), getActiveMasjidId()])
   const { data: active } = await admin.from('masjids').select('id, name, parent_masjid_id').eq('id', activeId).maybeSingle()
   const parentId = active?.parent_masjid_id ?? active?.id ?? ''
 
@@ -36,8 +37,8 @@ export default async function BranchesPage({ searchParams }: { searchParams: { e
     <div style={{ maxWidth: 760 }}>
       <div className="prm-head">
         <div>
-          <div className="prm-eyebrow">Organisation</div>
-          <h1 className="prm-title">Branches</h1>
+          <div className="prm-eyebrow">{t('nav_settings')}</div>
+          <h1 className="prm-title">{t('nav_branches').replace(/^\s*↳\s*/, '')}</h1>
         </div>
       </div>
       <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 20 }}>
