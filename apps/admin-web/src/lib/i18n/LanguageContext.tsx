@@ -8,6 +8,7 @@ interface LanguageContextValue {
   lang:      Lang
   setLang:   (l: Lang) => void
   t:         (key: TranslationKey) => string
+  l:         (en: string, ta: string, si: string) => string
   isTamil:   boolean
   isSinhala: boolean
 }
@@ -16,6 +17,7 @@ const LanguageContext = createContext<LanguageContextValue>({
   lang:      'en',
   setLang:   () => {},
   t:         (key) => translations.en[key],
+  l:         (en) => en,
   isTamil:   false,
   isSinhala: false,
 })
@@ -52,8 +54,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return translations[lang][key] ?? translations.en[key] ?? key
   }
 
+  function l(en: string, ta: string, si: string): string {
+    return lang === 'ta' ? ta : lang === 'si' ? si : en
+  }
+
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t, isTamil: lang === 'ta', isSinhala: lang === 'si' }}>
+    <LanguageContext.Provider value={{ lang, setLang, t, l, isTamil: lang === 'ta', isSinhala: lang === 'si' }}>
       {children}
     </LanguageContext.Provider>
   )
@@ -65,4 +71,8 @@ export function useLanguage() {
 
 export function useT() {
   return useContext(LanguageContext).t
+}
+
+export function useL() {
+  return useContext(LanguageContext).l
 }

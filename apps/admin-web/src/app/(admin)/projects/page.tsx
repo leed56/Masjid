@@ -17,11 +17,18 @@ export default async function ProjectsPage({
   searchParams,
 }: { searchParams: { masjid_id?: string; project_id?: string; status?: string } }) {
   const supabase  = await createClient()
-  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
+  const [{ data: masjids }, activeMid, { t, l }] = await Promise.all([
     getMyMasjids('id, name'),
     getActiveMasjidId(),
     getServerT(),
   ])
+  const statusLabels: Record<string, string> = {
+    all:       l('All', 'அனைத்தும்', 'සියල්ල'),
+    active:    t('status_active'),
+    completed: l('Completed', 'முடிந்தது', 'සම්පූර්ණයි'),
+    paused:    l('Paused', 'நிறுத்தப்பட்டது', 'නවතා ඇත'),
+    cancelled: l('Cancelled', 'ரத்து செய்யப்பட்டது', 'අවලංගු'),
+  }
   const { data: funds }   = await supabase.from('funds').select('id, name, masjid_id').eq('status', 'active')
   const masjidId  = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
   const statusFilter = searchParams.status ?? 'active'
@@ -55,20 +62,20 @@ export default async function ProjectsPage({
       </div>
 
       {/* Status tabs */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
         {['all', 'active', 'completed', 'paused', 'cancelled'].map(s => (
           <a key={s} href={`/projects?masjid_id=${masjidId}&status=${s}`}
             style={{ padding: '6px 14px', borderRadius: 20, fontSize: 13, fontWeight: 500, textDecoration: 'none', background: statusFilter === s ? 'var(--color-deep-teal)' : 'white', color: statusFilter === s ? 'white' : 'var(--color-text-secondary)', border: '1px solid var(--color-neutral-light)' }}>
-            {s.charAt(0).toUpperCase() + s.slice(1)}
+            {statusLabels[s] ?? s}
           </a>
         ))}
       </div>
 
       {/* Overview stats */}
       <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
-        <Stat label="Total Target"  value={formatLKR(totalTarget)} color="var(--color-warning)" />
-        <Stat label="Total Raised"  value={formatLKR(totalRaised)} color="var(--color-primary-green)" />
-        <Stat label="Projects"      value={String((projects ?? []).length)} color="var(--color-deep-teal)" />
+        <Stat label={t('dash_target')} value={formatLKR(totalTarget)} color="var(--color-warning)" />
+        <Stat label={t('dash_collected')} value={formatLKR(totalRaised)} color="var(--color-primary-green)" />
+        <Stat label={t('nav_projects')} value={String((projects ?? []).length)} color="var(--color-deep-teal)" />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 20, alignItems: 'start' }}>
@@ -76,7 +83,7 @@ export default async function ProjectsPage({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {(projects ?? []).length === 0 && (
             <div style={{ textAlign: 'center', padding: 48, background: 'white', borderRadius: 12, color: 'var(--color-text-secondary)' }}>
-              No projects. <Link href="/projects/add" style={{ color: 'var(--color-primary-green)' }}>Create one →</Link>
+              {l('No projects yet.', 'திட்டங்கள் எதுவும் இல்லை.', 'තවම ව්‍යාපෘති නොමැත.')} <Link href="/projects/add" style={{ color: 'var(--color-primary-green)' }}>{t('btn_add')} →</Link>
             </div>
           )}
           {(projects ?? []).map(p => {

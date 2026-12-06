@@ -24,11 +24,31 @@ export default async function StaffLeavePage({
   searchParams,
 }: { searchParams: { masjid_id?: string } }) {
   const supabase = await createClient()
-  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
+  const [{ data: masjids }, activeMid, { t, l }] = await Promise.all([
     getMyMasjids('id, name'),
     getActiveMasjidId(),
     getServerT(),
   ])
+  const leaveTypes = [
+    { value: 'annual',    label: l('Annual Leave', 'வருடாந்த விடுப்பு', 'වාර්ෂික නිවාඩු') },
+    { value: 'sick',      label: l('Sick Leave', 'மருத்துவ விடுப்பு', 'අසනීප නිවාඩු') },
+    { value: 'emergency', label: l('Emergency', 'அவசர விடுப்பு', 'හදිසි නිවාඩු') },
+    { value: 'haj',       label: l('Haj / Umrah', 'ஹஜ் / உம்ரா', 'හජ් / උම්රා') },
+    { value: 'unpaid',    label: l('Unpaid Leave', 'சம்பளமற்ற விடுப்பு', 'වැටුප් රහිත නිවාඩු') },
+    { value: 'other',     label: l('Other', 'மற்றவை', 'වෙනත්') },
+  ]
+  const typeLabelMap = Object.fromEntries(leaveTypes.map(x => [x.value, x.label]))
+  const roleLabelMap: Record<string, string> = {
+    head_moulavi:      l('Head Moulavi', 'தலைமை மௌலவி', 'ප්‍රධාන මෞලවි'),
+    assistant_moulavi: l('Asst. Moulavi', 'உதவி மௌலவி', 'සහකාර මෞලවි'),
+    muazzin:           l('Muazzin', 'முஅத்தின்', 'මුඅද්දින්'),
+    madarsa_teacher:   l('Madarsa Teacher', 'மதரஸா ஆசிரியர்', 'මද්‍රසා ගුරු'),
+    cleaner:           l('Cleaner', 'துப்புரவாளர்', 'පිරිසිදු කරන්නා'),
+    security:          l('Security', 'காவலர்', 'ආරක්ෂක'),
+    office_helper:     l('Office Helper', 'அலுவலக உதவியாளர்', 'කාර්යාල සහායක'),
+    ramadan_temp:      l('Ramadan Staff', 'ரமழான் ஊழியர்', 'රමළාන් කාර්ය මණ්ඩලය'),
+    guest_speaker:     l('Guest Speaker', 'விருந்தினர் பேச்சாளர்', 'ආරාධිත කථික'),
+  }
   const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
   const todayStr = new Date().toISOString().split('T')[0]
 
@@ -55,8 +75,11 @@ export default async function StaffLeavePage({
         <a href={`/staff?masjid_id=${masjidId}`} style={{ background: 'var(--color-primary-green)', color: 'white', borderRadius: 8, padding: '8px 16px', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>+ {t('btn_manage')} {t('nav_staff')}</a>
       </div>
       <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 20 }}>
-        Record board-approved leave here — staff member, the dates, and how many days.
-        Staff are added in the <strong>Staff</strong> section.
+        {l(
+          'Record board-approved leave here — staff member, the dates, and how many days. Staff are added in the Staff section.',
+          'நிர்வாக சபை அங்கீகரித்த விடுப்புகளை இங்கே பதிவு செய்யுங்கள் — பணியாளர், திகதிகள் மற்றும் நாட்கள். பணியாளர்களை "பணியாளர்கள்" பகுதியில் சேர்க்கலாம்.',
+          'පාලක මණ්ඩලය අනුමත කළ නිවාඩු මෙහි සටහන් කරන්න — කාර්ය මණ්ඩල සාමාජිකයා, දිනයන් සහ දින ගණන. කාර්ය මණ්ඩලය "කාර්ය මණ්ඩලය" කොටසේ එක් කරන්න.'
+        )}
       </p>
 
       {(masjids ?? []).length > 1 && (
@@ -71,44 +94,70 @@ export default async function StaffLeavePage({
       )}
 
       <div className="grid-3" style={{ marginBottom: 24 }}>
-        <Stat label="On Leave Now"   value={String(current.length)}  color="var(--color-warning)" />
-        <Stat label="Upcoming"       value={String(upcoming.length)} color="var(--color-deep-teal)" />
-        <Stat label="Active Staff"   value={String((staff ?? []).length)} color="var(--color-primary-green)" />
+        <Stat label={l('On Leave Now', 'இப்போது விடுப்பில்', 'දැනට නිවාඩු ලබා ඇති')} value={String(current.length)} color="var(--color-warning)" />
+        <Stat label={l('Upcoming', 'வரவிருக்கும்', 'ඉදිරියට ඇති')} value={String(upcoming.length)} color="var(--color-deep-teal)" />
+        <Stat label={l('Active Staff', 'செயலில் உள்ள பணியாளர்கள்', 'සක්‍රිය කාර්ය මණ්ඩලය')} value={String((staff ?? []).length)} color="var(--color-primary-green)" />
       </div>
 
       <div className="form-split">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <LeaveTable title="On Leave Now"  rows={current}  today={today} empty="No staff on leave today." />
-          <LeaveTable title="Upcoming"      rows={upcoming} today={today} empty="No upcoming leave." />
-          <LeaveTable title="Past"          rows={past}     today={today} empty="No past leave records." muted />
+          <LeaveTable
+            title={l('On Leave Now', 'இப்போது விடுப்பில்', 'දැනට නිවාඩු ලබා ඇති')}
+            rows={current}
+            empty={l('No staff on leave today.', 'இன்று விடுப்பில் உள்ள பணியாளர்கள் யாரும் இல்லை.', 'අද නිවාඩු ලබා ඇති කාර්ය මණ්ඩලයක් නොමැත.')}
+            headers={[t('tbl_staff'), t('tbl_role'), t('tbl_type'), t('tbl_from'), t('tbl_to'), t('tbl_days'), '']}
+            roleLabels={roleLabelMap}
+            typeLabels={typeLabelMap}
+          />
+          <LeaveTable
+            title={l('Upcoming', 'வரவிருக்கும்', 'ඉදිරියට ඇති')}
+            rows={upcoming}
+            empty={l('No upcoming leave.', 'வரவிருக்கும் விடுப்புகள் எதுவும் இல்லை.', 'ඉදිරි නිවාඩු කිසිවක් නොමැත.')}
+            headers={[t('tbl_staff'), t('tbl_role'), t('tbl_type'), t('tbl_from'), t('tbl_to'), t('tbl_days'), '']}
+            roleLabels={roleLabelMap}
+            typeLabels={typeLabelMap}
+          />
+          <LeaveTable
+            title={l('Past', 'கடந்தவை', 'පසුගිය')}
+            rows={past}
+            empty={l('No past leave records.', 'கடந்த விடுப்பு பதிவுகள் எதுவும் இல்லை.', 'පසුගිය නිවාඩු වාර්තා කිසිවක් නොමැත.')}
+            headers={[t('tbl_staff'), t('tbl_role'), t('tbl_type'), t('tbl_from'), t('tbl_to'), t('tbl_days'), '']}
+            roleLabels={roleLabelMap}
+            typeLabels={typeLabelMap}
+            muted
+          />
         </div>
 
         {/* Right: record form */}
         <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
-          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>Record Leave</div>
+          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>{l('Record Leave', 'விடுப்பு பதிவு செய்', 'නිවාඩු සටහන් කරන්න')}</div>
           {(staff ?? []).length === 0 ? (
             <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-              No active staff found. Add staff in <strong>Salaries → Add Staff</strong> first.
+              {l(
+                'No active staff found. Add staff in Staff first.',
+                'செயலில் உள்ள பணியாளர்கள் இல்லை. முதலில் "பணியாளர்கள்" பகுதியில் சேர்க்கவும்.',
+                'සක්‍රිය කාර්ය මණ්ඩලයක් හමු නොවීය. පළමුව "කාර්ය මණ්ඩලය" කොටසේ එක් කරන්න.'
+              )}
             </div>
           ) : (
             <form action={addLeave} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <input type="hidden" name="masjid_id" value={masjidId} />
-              <Field label="Staff Member *">
+              <Field label={`${t('tbl_staff')} *`}>
                 <select name="staff_id" required style={inp}>
-                  {(staff ?? []).map(s => <option key={s.id} value={s.id}>{s.full_name} ({ROLE_LABELS[s.role] ?? s.role})</option>)}
+                  {(staff ?? []).map(s => <option key={s.id} value={s.id}>{s.full_name} ({roleLabelMap[s.role] ?? s.role})</option>)}
                 </select>
               </Field>
-              <Field label="Leave Type *">
+              <Field label={`${t('tbl_type')} *`}>
                 <select name="leave_type" required style={inp}>
-                  {LEAVE_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  {leaveTypes.map(lt => <option key={lt.value} value={lt.value}>{lt.label}</option>)}
                 </select>
               </Field>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <Field label="From *"><input name="start_date" type="date" required style={inp} defaultValue={today} /></Field>
-                <Field label="To *"><input name="end_date" type="date" required style={inp} defaultValue={today} /></Field>
+                <Field label={`${t('tbl_from')} *`}><input name="start_date" type="date" required style={inp} defaultValue={today} /></Field>
+                <Field label={`${t('tbl_to')} *`}><input name="end_date" type="date" required style={inp} defaultValue={today} /></Field>
               </div>
-              <Field label="Reason / Notes"><textarea name="reason" rows={3} style={{ ...inp, resize: 'vertical' }} placeholder="Optional — e.g. board approved on 20 Jun" /></Field>
-              <button type="submit" style={submitBtn}>Save Leave Record</button>
+              <Field label={l('Reason / Notes', 'காரணம் / குறிப்புகள்', 'හේතුව / සටහන්')}><textarea name="reason" rows={3} style={{ ...inp, resize: 'vertical' }} placeholder={l('Optional — e.g. board approved', 'விருப்பத்தேர்வு — உ.ம்: சபை அங்கீகாரம்', 'විකල්ප — උදා: කමිටු අනුමැතිය')} /></Field>
+              <button type="submit" style={submitBtn}>{t('btn_save')}</button>
             </form>
           )}
         </div>
@@ -117,7 +166,9 @@ export default async function StaffLeavePage({
   )
 }
 
-function LeaveTable({ title, rows, today, empty, muted }: { title: string; rows: any[]; today: string; empty: string; muted?: boolean }) {
+function LeaveTable({ title, rows, empty, headers, roleLabels, typeLabels, muted }: {
+  title: string; rows: any[]; empty: string; headers: string[]; roleLabels: Record<string, string>; typeLabels: Record<string, string>; muted?: boolean
+}) {
   return (
     <div style={{ background: 'white', borderRadius: 12, padding: 18, boxShadow: '0 1px 4px rgba(0,0,0,0.06)', opacity: muted ? 0.85 : 1 }}>
       <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 12 }}>{title}</div>
@@ -128,24 +179,24 @@ function LeaveTable({ title, rows, today, empty, muted }: { title: string; rows:
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ background: 'var(--color-neutral-light)' }}>
-                {['Staff', 'Role', 'Type', 'From', 'To', 'Days', ''].map(h => (
+                {headers.map(h => (
                   <th key={h} style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map(l => {
-                const st = l.staff as any
+              {rows.map(row => {
+                const st = row.staff as any
                 return (
-                  <tr key={l.id} style={{ borderBottom: '1px solid var(--color-neutral-light)' }}>
-                    <td style={{ padding: '8px 12px', fontWeight: 600, whiteSpace: 'nowrap' }}>{st?.full_name ?? 'Staff'}</td>
-                    <td style={{ padding: '8px 12px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{ROLE_LABELS[st?.role] ?? st?.role ?? ''}</td>
-                    <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{TYPE_LABEL[l.leave_type] ?? l.leave_type}</td>
-                    <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{formatDate(l.start_date)}</td>
-                    <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{formatDate(l.end_date)}</td>
-                    <td style={{ padding: '8px 12px', fontWeight: 700 }}>{l.days}</td>
+                  <tr key={row.id} style={{ borderBottom: '1px solid var(--color-neutral-light)' }}>
+                    <td style={{ padding: '8px 12px', fontWeight: 600, whiteSpace: 'nowrap' }}>{st?.full_name ?? '—'}</td>
+                    <td style={{ padding: '8px 12px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{roleLabels[st?.role] ?? st?.role ?? ''}</td>
+                    <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{typeLabels[row.leave_type] ?? row.leave_type}</td>
+                    <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{formatDate(row.start_date)}</td>
+                    <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{formatDate(row.end_date)}</td>
+                    <td style={{ padding: '8px 12px', fontWeight: 700 }}>{row.days}</td>
                     <td style={{ padding: '8px 12px' }}>
-                      <form action={deleteLeave.bind(null, l.id)}>
+                      <form action={deleteLeave.bind(null, row.id)}>
                         <button type="submit" style={{ background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: 6, padding: '3px 8px', fontSize: 12, cursor: 'pointer', fontWeight: 700 }}>✕</button>
                       </form>
                     </td>

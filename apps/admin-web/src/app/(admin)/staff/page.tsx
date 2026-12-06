@@ -23,11 +23,23 @@ export default async function StaffPage({
   searchParams,
 }: { searchParams: { masjid_id?: string } }) {
   const supabase = await createClient()
-  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
+  const [{ data: masjids }, activeMid, { t, l }] = await Promise.all([
     getMyMasjids('id, name'),
     getActiveMasjidId(),
     getServerT(),
   ])
+  const roles = [
+    { value: 'head_moulavi',      label: l('Head Moulavi', 'தலைமை மௌலவி', 'ප්‍රධාන මෞලවි') },
+    { value: 'assistant_moulavi', label: l('Asst. Moulavi', 'உதவி மௌலவி', 'සහකාර මෞලවි') },
+    { value: 'muazzin',           label: l('Muazzin', 'முஅத்தின்', 'මුඅද්දින්') },
+    { value: 'madarsa_teacher',   label: l('Madarsa Teacher', 'மதரஸா ஆசிரியர்', 'මද්‍රසා ගුරු') },
+    { value: 'cleaner',           label: l('Cleaner', 'துப்புரவாளர்', 'පිරිසිදු කරන්නා') },
+    { value: 'security',          label: l('Security', 'காவலர்', 'ආරක්ෂක') },
+    { value: 'office_helper',     label: l('Office Helper', 'அலுவலக உதவியாளர்', 'කාර්යාල සහායක') },
+    { value: 'ramadan_temp',      label: l('Ramadan Staff', 'ரமழான் ஊழியர்', 'රමළාන් කාර්ය මණ්ඩලය') },
+    { value: 'guest_speaker',     label: l('Guest Speaker', 'விருந்தினர் பேச்சாளர்', 'ආරාධිත කථික') },
+  ]
+  const roleLabel = Object.fromEntries(roles.map(r => [r.value, r.label]))
   const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
 
   const { data: staff } = await supabase
@@ -46,8 +58,11 @@ export default async function StaffPage({
         </div>
       </div>
       <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 20 }}>
-        Add your masjid staff here — Moulavi, Asst. Moulavi, Muazzin, Madarsa teachers and others.
-        Once added, they appear in the <strong>Staff Leave</strong> and <strong>Salaries</strong> sections.
+        {l(
+          'Add your masjid staff here — Moulavi, Asst. Moulavi, Muazzin, Madarsa teachers and others. Once added, they appear in Staff Leave and Salaries.',
+          'உங்கள் மஸ்ஜித் பணியாளர்களை இங்கே சேர்க்கவும் — மௌலவி, உதவி மௌலவி, முஅத்தின், மதரஸா ஆசிரியர்கள் மற்றும் பிறர். சேர்த்தவுடன் அவர்கள் விடுப்பு மற்றும் சம்பளப் பகுதிகளில் தோன்றுவார்கள்.',
+          'ඔබේ මස්ජිදයේ කාර්ය මණ්ඩලය මෙහි එක් කරන්න — මෞලවි, සහකාර මෞලවි, මුඅද්දින්, මද්‍රසා ගුරුවරුන් සහ අනෙකුත් අය. එක් කළ පසු ඔවුන් නිවාඩු සහ වැටුප් කොටස්වල දිස්වනු ඇත.'
+        )}
       </p>
 
       <div className="form-split">
@@ -57,27 +72,27 @@ export default async function StaffPage({
             <table className="prm-table">
               <thead>
                 <tr>
-                  {['Name', 'Role', 'Phone', 'Address', 'Salary', ''].map(h => (
+                  {[t('mem_full_name'), t('tbl_role'), t('mem_phone'), l('Address', 'முகவரி', 'ලිපිනය'), l('Salary', 'சம்பளம்', 'වැටුප'), ''].map(h => (
                     <th key={h} className="prm-th">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {(staff ?? []).length === 0 && (
-                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>No staff yet. Add your first staff member on the right.</td></tr>
+                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>{l('No staff yet. Add your first staff member on the right.', 'பணியாளர்கள் யாரும் இல்லை. வலதுபுறத்தில் முதல் பணியாளரைச் சேர்க்கவும்.', 'තවම කාර්ය මණ්ඩලයක් නොමැත. දකුණු පසින් පළමු සාමාජිකයා එක් කරන්න.')}</td></tr>
                 )}
                 {(staff ?? []).map(s => (
                   <tr key={s.id} style={{ borderTop: '1px solid var(--color-neutral-light)' }}>
                     <td style={{ padding: '10px 14px', fontWeight: 600 }}>{s.full_name}</td>
-                    <td style={{ padding: '10px 14px', color: 'var(--color-deep-teal)', fontWeight: 600, whiteSpace: 'nowrap' }}>{ROLE_LABEL[s.role] ?? s.role}</td>
+                    <td style={{ padding: '10px 14px', color: 'var(--color-deep-teal)', fontWeight: 600, whiteSpace: 'nowrap' }}>{roleLabel[s.role] ?? s.role}</td>
                     <td style={{ padding: '10px 14px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{s.phone ?? '—'}</td>
                     <td style={{ padding: '10px 14px', color: 'var(--color-text-secondary)' }}>{s.address ?? '—'}</td>
                     <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>{s.salary_amount ? formatLKR(s.salary_amount) : '—'}</td>
                     <td style={{ padding: '10px 14px' }}>
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <Link href={`/staff/${s.id}/edit`} style={{ background: 'var(--color-light-cream)', color: 'var(--color-deep-teal)', border: '1px solid var(--color-neutral-light)', borderRadius: 6, padding: '4px 10px', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>Edit</Link>
+                        <Link href={`/staff/${s.id}/edit`} style={{ background: 'var(--color-light-cream)', color: 'var(--color-deep-teal)', border: '1px solid var(--color-neutral-light)', borderRadius: 6, padding: '4px 10px', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>{t('btn_edit')}</Link>
                         <form action={setStaffInactive.bind(null, s.id)}>
-                          <button type="submit" style={{ background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 12, cursor: 'pointer', fontWeight: 700 }}>Remove</button>
+                          <button type="submit" style={{ background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 12, cursor: 'pointer', fontWeight: 700 }}>{t('btn_delete')}</button>
                         </form>
                       </div>
                     </td>
@@ -90,31 +105,31 @@ export default async function StaffPage({
 
         {/* Add form */}
         <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
-          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>Add Staff Member</div>
+          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>{l('Add Staff Member', 'பணியாளரைச் சேர்', 'කාර්ය මණ්ඩල සාමාජිකයෙකු එක් කරන්න')}</div>
           <form action={addStaff} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <input type="hidden" name="masjid_id" value={masjidId} />
-            <Field label="Full Name *"><input name="full_name" required style={inp} /></Field>
-            <Field label="Role *">
+            <Field label={`${t('mem_full_name')} *`}><input name="full_name" required style={inp} /></Field>
+            <Field label={`${t('tbl_role')} *`}>
               <select name="role" required style={inp}>
-                {ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+                {roles.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
               </select>
             </Field>
-            <Field label="Phone"><input name="phone" type="tel" style={inp} /></Field>
-            <Field label="Address"><input name="address" style={inp} /></Field>
+            <Field label={t('mem_phone')}><input name="phone" type="tel" style={inp} /></Field>
+            <Field label={l('Address', 'முகவரி', 'ලිපිනය')}><input name="address" style={inp} /></Field>
             <div style={grid2}>
-              <Field label="Start Date"><input name="start_date" type="date" style={inp} defaultValue={new Date().toISOString().split('T')[0]} /></Field>
-              <Field label="Salary (LKR)"><input name="salary_amount" type="number" min={0} step="any" style={inp} /></Field>
+              <Field label={l('Start Date', 'தொடக்கத் திகதி', 'ආරම්භක දිනය')}><input name="start_date" type="date" style={inp} defaultValue={new Date().toISOString().split('T')[0]} /></Field>
+              <Field label={l('Salary (LKR)', 'சம்பளம் (LKR)', 'වැටුප (LKR)')}><input name="salary_amount" type="number" min={0} step="any" style={inp} /></Field>
             </div>
-            <Field label="Salary Cycle">
+            <Field label={l('Salary Cycle', 'சம்பள சுழற்சி', 'වැටුප් චක්‍රය')}>
               <select name="salary_cycle" style={inp}>
-                <option value="monthly">Monthly</option>
-                <option value="weekly">Weekly</option>
-                <option value="per_event">Per Event</option>
-                <option value="per_class">Per Class</option>
+                <option value="monthly">{l('Monthly', 'மாதாந்தம்', 'මාසික')}</option>
+                <option value="weekly">{l('Weekly', 'வாராந்தம்', 'සතිපතා')}</option>
+                <option value="per_event">{l('Per Event', 'நிகழ்வுக்கு', 'වැඩසටහනකට')}</option>
+                <option value="per_class">{l('Per Class', 'வகுப்புக்கு', 'පන්තියකට')}</option>
               </select>
             </Field>
-            <Field label="Bank Details"><input name="bank_details" style={inp} placeholder="Bank / account number" /></Field>
-            <button type="submit" style={submitBtn}>Add Staff</button>
+            <Field label={l('Bank Details', 'வங்கி விவரங்கள்', 'බැංකු විස්තර')}><input name="bank_details" style={inp} placeholder={l('Bank / account number', 'வங்கி / கணக்கு எண்', 'බැංකුව / ගිණුම් අංකය')} /></Field>
+            <button type="submit" style={submitBtn}>{t('btn_add')}</button>
           </form>
         </div>
       </div>

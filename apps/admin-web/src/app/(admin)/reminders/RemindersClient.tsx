@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { formatLKR } from '@masjidhub/utils'
 import { MONTH_NAMES } from '@masjidhub/config'
-import { useT } from '@/lib/i18n/LanguageContext'
+import { useT, useL } from '@/lib/i18n/LanguageContext'
 import { markReminderSent, markAllRemindersSent } from './actions'
 
 interface FeeRow {
@@ -48,6 +48,7 @@ function buildMessage(memberName: string, amount: number, monthLabel: string, ma
 export function RemindersClient({ fees, year, month, monthLabel, masjidName }: Props) {
   const router = useRouter()
   const t = useT()
+  const l = useL()
   const [pending, startTransition] = useTransition()
   const [customMsg, setCustomMsg] = useState('')
   const [copied, setCopied]       = useState(false)
@@ -102,7 +103,7 @@ export function RemindersClient({ fees, year, month, monthLabel, masjidName }: P
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>{t('rem_title')}</h1>
           <p style={{ fontSize: 14, color: 'var(--color-text-secondary)', margin: 0 }}>
-            Send WhatsApp reminders to members with unpaid fees
+            {l('Send WhatsApp reminders to members with unpaid fees', 'கட்டணம் செலுத்தாத உறுப்பினர்களுக்கு WhatsApp நினைவூட்டல்களை அனுப்பவும்', 'ගාස්තු නොගෙවූ සාමාජිකයන්ට WhatsApp සිහිකැඳවීම් යවන්න')}
           </p>
         </div>
         {/* Month selector */}
@@ -155,8 +156,8 @@ export function RemindersClient({ fees, year, month, monthLabel, masjidName }: P
       {fees.length === 0 && (
         <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 12, padding: 40, textAlign: 'center' }}>
           <div style={{ fontSize: 32, marginBottom: 8 }}>✅</div>
-          <div style={{ fontWeight: 700, fontSize: 16, color: '#166534' }}>All paid for {monthLabel}!</div>
-          <div style={{ fontSize: 13, color: '#16a34a', marginTop: 4 }}>No outstanding fees this month.</div>
+          <div style={{ fontWeight: 700, fontSize: 16, color: '#166534' }}>{l(`All paid for ${monthLabel}!`, `${monthLabel} மாதத்திற்கு அனைவரும் செலுத்திவிட்டனர்!`, `${monthLabel} සඳහා සියල්ල ගෙවා ඇත!`)}</div>
+          <div style={{ fontSize: 13, color: '#16a34a', marginTop: 4 }}>{l('No outstanding fees this month.', 'இம்மாதம் நிலுவை கட்டணங்கள் எதுவும் இல்லை.', 'මෙම මාසයේ හිඟ ගාස්තු නොමැත.')}</div>
         </div>
       )}
 
@@ -172,7 +173,7 @@ export function RemindersClient({ fees, year, month, monthLabel, masjidName }: P
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
             <thead>
               <tr style={{ background: 'var(--color-light-cream)' }}>
-                {['Member', 'Area', 'Outstanding', 'Last Reminded', 'Times', 'Action'].map(h => (
+                {[l('Member', 'உறுப்பினர்', 'සාමාජිකයා'), t('mem_area'), l('Outstanding', 'நிலுவை', 'හිඟය'), l('Last Reminded', 'கடைசி நினைவூட்டல்', 'අවසන් සිහිකැඳවීම'), l('Times', 'முறை', 'වාර'), l('Action', 'செயல்', 'ක්‍රියාව')].map(h => (
                   <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)' }}>{h}</th>
                 ))}
               </tr>

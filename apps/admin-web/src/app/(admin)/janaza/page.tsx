@@ -6,7 +6,7 @@ import { formatDate } from '@masjidhub/utils'
 
 export default async function JanazaPage() {
   const supabase = await createClient()
-  const [{ t }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
+  const [{ t, l }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
 
   const { data: announcements } = await supabase
     .from('janaza_announcements')
@@ -29,7 +29,7 @@ export default async function JanazaPage() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {(announcements ?? []).length === 0 && (
           <div style={{ textAlign: 'center', padding: 48, color: 'var(--color-text-secondary)', background: 'white', borderRadius: 12 }}>
-            No janaza announcements.
+            {l('No janaza announcements.', 'ஜனாஸா அறிவிப்புகள் எதுவும் இல்லை.', 'ජනාසා නිවේදන කිසිවක් නොමැත.')}
           </div>
         )}
         {(announcements ?? []).map(j => (

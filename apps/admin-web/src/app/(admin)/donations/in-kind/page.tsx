@@ -27,7 +27,7 @@ export default async function InKindPage({
   searchParams,
 }: { searchParams: { masjid_id?: string } }) {
   const supabase = await createClient()
-  const [{ data: masjids }, activeMid, { t }] = await Promise.all([getMyMasjids('id, name'), getActiveMasjidId(), getServerT()])
+  const [{ data: masjids }, activeMid, { t, l }] = await Promise.all([getMyMasjids('id, name'), getActiveMasjidId(), getServerT()])
   const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
 
   const { data: items } = await supabase
@@ -62,9 +62,9 @@ export default async function InKindPage({
       )}
 
       <div className="grid-3" style={{ marginBottom: 24 }}>
-        <Stat label="Total Items"     value={String((items ?? []).length)} color="var(--color-deep-teal)" />
-        <Stat label="Currently In Use" value={String(inUseCount)}          color="var(--color-primary-green)" />
-        <Stat label="Total Est. Value" value={formatLKR(totalValue)}       color="var(--color-gold)" />
+        <Stat label={l('Total Items', 'மொத்த பொருட்கள்', 'මුළු අයිතම')} value={String((items ?? []).length)} color="var(--color-deep-teal)" />
+        <Stat label={l('Currently In Use', 'பயன்பாட்டில் உள்ளவை', 'දැනට භාවිතයේ')} value={String(inUseCount)} color="var(--color-primary-green)" />
+        <Stat label={l('Total Est. Value', 'மொத்த மதிப்பீடு', 'මුළු ඇස්තමේන්තු වටිනාකම')} value={formatLKR(totalValue)} color="var(--color-gold)" />
       </div>
 
       <div className="form-split">
@@ -73,14 +73,14 @@ export default async function InKindPage({
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ background: 'var(--color-neutral-light)' }}>
-                {['Received', 'Item', 'Donor', 'Qty', 'Est. Value', 'Status', ''].map(h => (
+                {[l('Received', 'பெறப்பட்ட திகதி', 'ලැබුණු දිනය'), l('Item', 'பொருள்', 'අයිතමය'), l('Donor', 'நன்கொடையாளர்', 'පරිත්‍යාගශීලී'), l('Qty', 'எண்ணிக்கை', 'ප්‍රමාණය'), l('Est. Value', 'மதிப்பீடு', 'වටිනාකම'), t('mem_status'), ''].map(h => (
                   <th key={h} style={{ textAlign: 'left', padding: '9px 14px', fontWeight: 600, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {(items ?? []).length === 0 && (
-                <tr><td colSpan={7} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>No in-kind donations recorded yet.</td></tr>
+                <tr><td colSpan={7} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>{l('No in-kind donations recorded yet.', 'பொருள் நன்கொடைகள் எதுவும் பதிவு செய்யப்படவில்லை.', 'තවම ද්‍රව්‍ය පරිත්‍යාග සටහන් කර නොමැත.')}</td></tr>
               )}
               {(items ?? []).map(i => {
                 const c = CAT_MAP[i.category]
@@ -109,7 +109,7 @@ export default async function InKindPage({
 
         {/* Right: add form */}
         <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
-          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>Add Donated Item</div>
+          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>{l('Add Donated Item', 'நன்கொடை பொருளைச் சேர்', 'පරිත්‍යාග අයිතමයක් එක් කරන්න')}</div>
           <form action={createInKindDonation} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <input type="hidden" name="masjid_id" value={masjidId} />
             <Field label="Item Name *"><input name="item_name" required style={inp} placeholder="e.g. 5kVA Generator" /></Field>
@@ -142,7 +142,7 @@ export default async function InKindPage({
             <Field label="Donor Name"><input name="donor_name" style={inp} /></Field>
             <Field label="Donor Phone"><input name="donor_phone" type="tel" style={inp} /></Field>
             <Field label="Notes"><textarea name="notes" rows={2} style={{ ...inp, resize: 'vertical' }} /></Field>
-            <button type="submit" style={submitBtn}>Save Item</button>
+            <button type="submit" style={submitBtn}>{t('btn_save')}</button>
           </form>
         </div>
       </div>

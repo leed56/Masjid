@@ -14,5 +14,7 @@ export async function getServerT() {
   const lang = await getServerLang()
   const dict = translations[lang] ?? translations.en
   const t = (key: TranslationKey): string => dict[key] ?? translations.en[key] ?? key
-  return { lang, t, isTamil: lang === 'ta', isSinhala: lang === 'si' }
+  const l = (en: string, ta: string, si: string): string =>
+    lang === 'ta' ? ta : lang === 'si' ? si : en
+  return { lang, t, l, isTamil: lang === 'ta', isSinhala: lang === 'si' }
 }

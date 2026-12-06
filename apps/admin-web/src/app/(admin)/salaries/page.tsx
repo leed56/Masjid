@@ -22,7 +22,18 @@ export default async function SalariesPage({
   searchParams,
 }: { searchParams: { year?: string; month?: string } }) {
   const supabase = await createClient()
-  const [{ t }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
+  const [{ t, l }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
+  const roleLabels: Record<string, string> = {
+    head_moulavi:      l('Head Moulavi', 'தலைமை மௌலவி', 'ප්‍රධාන මෞලවි'),
+    muazzin:           l('Muazzin', 'முஅத்தின்', 'මුඅද්දින්'),
+    assistant_moulavi: l('Asst. Moulavi', 'உதவி மௌலவி', 'සහකාර මෞලවි'),
+    madarsa_teacher:   l('Madarsa Teacher', 'மதரஸா ஆசிரியர்', 'මද්‍රසා ගුරු'),
+    cleaner:           l('Cleaner', 'துப்புரவாளர்', 'පිරිසිදු කරන්නා'),
+    security:          l('Security', 'காவலர்', 'ආරක්ෂක'),
+    office_helper:     l('Office Helper', 'அலுவலக உதவியாளர்', 'කාර්යාල සහායක'),
+    ramadan_temp:      l('Ramadan Staff', 'ரமழான் ஊழியர்', 'රමළාන් කාර්ය මණ්ඩලය'),
+    guest_speaker:     l('Guest Speaker', 'விருந்தினர் பேச்சாளர்', 'ආරාධිත කථික'),
+  }
   const now   = new Date()
   const year  = Number(searchParams.year  ?? now.getFullYear())
   const month = Number(searchParams.month ?? now.getMonth() + 1)
@@ -55,23 +66,23 @@ export default async function SalariesPage({
 
       {/* Summary */}
       <div className="grid-3" style={{ marginBottom: 24 }}>
-        <StatCard label="Total Staff"     value={(staff ?? []).length}   color="var(--color-deep-teal)" />
-        <StatCard label="Paid This Month" value={paidIds.size}           color="var(--color-success)" />
-        <StatCard label="Total Paid (LKR)"value={formatLKR(totalPaid)}   color="var(--color-primary-green)" />
+        <StatCard label={l('Total Staff', 'மொத்த பணியாளர்கள்', 'මුළු කාර්ය මණ්ඩලය')} value={(staff ?? []).length} color="var(--color-deep-teal)" />
+        <StatCard label={l('Paid This Month', 'இம்மாதம் செலுத்தப்பட்டவை', 'මෙම මාසයේ ගෙවූ')} value={paidIds.size} color="var(--color-success)" />
+        <StatCard label={l('Total Paid (LKR)', 'மொத்தம் செலுத்தப்பட்டது (LKR)', 'මුළු ගෙවීම (LKR)')} value={formatLKR(totalPaid)} color="var(--color-primary-green)" />
       </div>
 
       {/* Unpaid staff */}
       {unpaidStaff.length > 0 && (
         <div style={{ marginBottom: 24 }}>
           <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 12, color: 'var(--color-danger)' }}>
-            Pending Payment ({unpaidStaff.length})
+            {l('Pending Payment', 'செலுத்த நிலுவை', 'ගෙවීමට ඇති')} ({unpaidStaff.length})
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {unpaidStaff.map(s => (
               <div key={s.id} style={{ background: 'white', borderRadius: 10, padding: '14px 20px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <div style={{ fontWeight: 600 }}>{s.full_name}</div>
-                  <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{ROLE_LABELS[s.role] ?? s.role}</div>
+                  <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{roleLabels[s.role] ?? s.role}</div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
                   <div style={{ textAlign: 'right' }}>
@@ -82,7 +93,7 @@ export default async function SalariesPage({
                     href={`/salaries/pay/${s.id}?year=${year}&month=${month}`}
                     style={{ background: 'var(--color-primary-green)', color: 'white', padding: '8px 18px', borderRadius: 8, textDecoration: 'none', fontSize: 13, fontWeight: 600 }}
                   >
-                    Pay Salary
+                    {l('Pay Salary', 'சம்பளம் செலுத்து', 'වැටුප ගෙවන්න')}
                   </Link>
                 </div>
               </div>
@@ -93,13 +104,23 @@ export default async function SalariesPage({
 
       {/* Paid staff */}
       <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 12 }}>
-        Paid ({paidIds.size})
+        {l('Paid', 'செலுத்தப்பட்டது', 'ගෙවන ලදී')} ({paidIds.size})
       </div>
       <div style={{ background: 'white', borderRadius: 12, boxShadow: '0 1px 4px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
           <thead>
             <tr style={{ background: 'var(--color-light-cream)' }}>
-              {['Staff','Role','Basic','Allowance','Deduction','Bonus','Net Paid','Date','Method'].map(h => (
+              {[
+                t('tbl_staff'),
+                t('tbl_role'),
+                l('Basic', 'அடிப்படை', 'මූලික'),
+                l('Allowance', 'படிகள்', 'දීමනාව'),
+                l('Deduction', 'கழிவு', 'අඩුකිරීම'),
+                l('Bonus', 'போனஸ்', 'බෝනස්'),
+                l('Net Paid', 'நிகர தொகை', 'ශුද්ධ ගෙවීම'),
+                l('Date', 'திகதி', 'දිනය'),
+                l('Method', 'முறை', 'ක්‍රමය'),
+              ].map(h => (
                 <th key={h} style={{ padding: '10px 16px', textAlign: 'left', fontSize: 13, color: 'var(--color-text-secondary)', fontWeight: 600 }}>{h}</th>
               ))}
             </tr>
@@ -110,7 +131,7 @@ export default async function SalariesPage({
               return (
                 <tr key={s.id} style={{ borderTop: i > 0 ? '1px solid var(--color-neutral-light)' : undefined }}>
                   <td style={{ padding: '10px 16px', fontWeight: 500 }}>{member?.full_name ?? '—'}</td>
-                  <td style={{ padding: '10px 16px', color: 'var(--color-text-secondary)' }}>{ROLE_LABELS[member?.role ?? ''] ?? member?.role}</td>
+                  <td style={{ padding: '10px 16px', color: 'var(--color-text-secondary)' }}>{roleLabels[member?.role ?? ''] ?? member?.role}</td>
                   <td style={{ padding: '10px 16px' }}>{formatLKR(s.basic_salary)}</td>
                   <td style={{ padding: '10px 16px', color: 'var(--color-success)' }}>{formatLKR(s.allowance)}</td>
                   <td style={{ padding: '10px 16px', color: 'var(--color-danger)' }}>{formatLKR(s.advance_deduction)}</td>
@@ -122,7 +143,7 @@ export default async function SalariesPage({
               )
             })}
             {paidIds.size === 0 && (
-              <tr><td colSpan={9} style={{ padding: 32, textAlign: 'center', color: 'var(--color-text-secondary)' }}>No salaries paid for {monthLabel} yet.</td></tr>
+              <tr><td colSpan={9} style={{ padding: 32, textAlign: 'center', color: 'var(--color-text-secondary)' }}>{l(`No salaries paid for ${monthLabel} yet.`, `${monthLabel} மாதத்திற்கு இதுவரை சம்பளம் செலுத்தப்படவில்லை.`, `${monthLabel} සඳහා තවම වැටුප් ගෙවා නොමැත.`)}</td></tr>
             )}
           </tbody>
         </table>

@@ -10,7 +10,7 @@ export default async function JummaPage({
   searchParams,
 }: { searchParams: { masjid_id?: string } }) {
   const supabase = await createClient()
-  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
+  const [{ data: masjids }, activeMid, { t, l }] = await Promise.all([
     getMyMasjids('id, name'),
     getActiveMasjidId(),
     getServerT(),
@@ -56,8 +56,8 @@ export default async function JummaPage({
 
       {/* Upcoming Jumma khateeb — this week & next week */}
       <div className="grid-2" style={{ marginBottom: 20 }}>
-        <KhateebCard label="This Friday"  dateStr={thisFriStr ?? ''}   program={progByDate(thisFriStr ?? '')} />
-        <KhateebCard label="Next Friday"  dateStr={followFriStr ?? ''} program={progByDate(followFriStr ?? '')} />
+        <KhateebCard label={l('This Friday', 'இந்த வெள்ளி', 'මෙම සිකුරාදා')} dateStr={thisFriStr ?? ''} program={progByDate(thisFriStr ?? '')} />
+        <KhateebCard label={l('Next Friday', 'அடுத்த வெள்ளி', 'ඊළඟ සිකුරාදා')} dateStr={followFriStr ?? ''} program={progByDate(followFriStr ?? '')} />
       </div>
 
       <div className="form-split">
@@ -65,9 +65,9 @@ export default async function JummaPage({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* Stats */}
           <div style={{ display: 'flex', gap: 12 }}>
-            <Stat label="Total Programs"  value={String((programs ?? []).length)} color="var(--color-deep-teal)" />
-            <Stat label="Fees Paid"       value={formatLKR(paidTotal)}            color="var(--color-primary-green)" />
-            <Stat label="Fees Pending"    value={formatLKR(unpaidTotal)}          color="var(--color-warning)" />
+            <Stat label={l('Total Programs', 'மொத்த நிகழ்ச்சிகள்', 'මුළු වැඩසටහන්')} value={String((programs ?? []).length)} color="var(--color-deep-teal)" />
+            <Stat label={l('Fees Paid', 'செலுத்திய கட்டணம்', 'ගෙවූ ගාස්තු')} value={formatLKR(paidTotal)} color="var(--color-primary-green)" />
+            <Stat label={l('Fees Pending', 'நிலுவை கட்டணம்', 'ගෙවීමට ඇති ගාස්තු')} value={formatLKR(unpaidTotal)} color="var(--color-warning)" />
           </div>
 
           {/* Programs table */}
@@ -75,14 +75,14 @@ export default async function JummaPage({
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
                 <tr style={{ background: 'var(--color-neutral-light)' }}>
-                  {['Date', 'Moulavi', 'Topic', 'Fee', 'Status', ''].map(h => (
+                  {[l('Date', 'திகதி', 'දිනය'), l('Moulavi', 'மௌலவி', 'මෞලවි'), l('Topic', 'தலைப்பு', 'මාතෘකාව'), l('Fee', 'கட்டணம்', 'ගාස්තුව'), t('mem_status'), ''].map(h => (
                     <th key={h} style={{ textAlign: 'left', padding: '9px 14px', fontWeight: 600, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {(programs ?? []).length === 0 && (
-                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>No programs yet.</td></tr>
+                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>{l('No programs yet.', 'நிகழ்ச்சிகள் எதுவும் இல்லை.', 'තවම වැඩසටහන් නොමැත.')}</td></tr>
                 )}
                 {(programs ?? []).map(p => (
                   <tr key={p.id} style={{ borderBottom: '1px solid var(--color-neutral-light)' }}>

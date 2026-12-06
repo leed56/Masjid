@@ -25,7 +25,7 @@ export default async function AuditLogPage({
   const entity    = searchParams.entity ?? ''
   const PAGE_SIZE = 50
 
-  const [{ data: masjids }, activeMid, { t }] = await Promise.all([getMyMasjids('id, name'), getActiveMasjidId(), getServerT()])
+  const [{ data: masjids }, activeMid, { t, l }] = await Promise.all([getMyMasjids('id, name'), getActiveMasjidId(), getServerT()])
   const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
 
   let query = supabase
@@ -51,23 +51,23 @@ export default async function AuditLogPage({
           {(masjids ?? []).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
         <select name="entity" style={sel} defaultValue={entity}>
-          {ENTITIES.map(e => <option key={e} value={e}>{e || 'All Entities'}</option>)}
+          {ENTITIES.map(e => <option key={e} value={e}>{e || l('All Entities', 'அனைத்து பிரிவுகளும்', 'සියලු අංශ')}</option>)}
         </select>
-        <button type="submit" style={filterBtn}>Filter</button>
+        <button type="submit" style={filterBtn}>{t('btn_filter')}</button>
       </form>
 
       <div style={{ background: 'white', borderRadius: 12, overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
           <thead>
             <tr style={{ background: 'var(--color-neutral-light)' }}>
-              {['Time', 'Action', 'Entity', 'Details'].map(h => (
+              {[l('Time', 'நேரம்', 'වේලාව'), l('Action', 'செயல்', 'ක්‍රියාව'), l('Entity', 'பிரிவு', 'අංශය'), l('Details', 'விவரங்கள்', 'විස්තර')].map(h => (
                 <th key={h} style={{ textAlign: 'left', padding: '10px 14px', fontWeight: 600, color: 'var(--color-text-secondary)' }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {(logs ?? []).length === 0 && (
-              <tr><td colSpan={4} style={{ textAlign: 'center', padding: 40, color: 'var(--color-text-secondary)' }}>No audit entries found.</td></tr>
+              <tr><td colSpan={4} style={{ textAlign: 'center', padding: 40, color: 'var(--color-text-secondary)' }}>{l('No audit entries found.', 'தணிக்கை பதிவுகள் எதுவும் இல்லை.', 'විගණන සටහන් කිසිවක් හමු නොවීය.')}</td></tr>
             )}
             {(logs ?? []).map(log => {
               const color = ACTION_COLORS[log.action] ?? '#6b7280'

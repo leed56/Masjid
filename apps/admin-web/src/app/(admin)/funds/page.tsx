@@ -22,7 +22,7 @@ const FUND_TYPE_LABELS: Record<string, string> = {
 export default async function FundsPage() {
   const supabase = await createClient()
 
-  const [{ t }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
+  const [{ t, l }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
   const [{ data: funds }, { data: masjids }] = await Promise.all([
     supabase.from('funds').select('*').eq('masjid_id', mid).eq('status', 'active').order('name'),
     getMyMasjids('id, name'),
@@ -59,7 +59,7 @@ export default async function FundsPage() {
               {formatLKR(f.current_balance)}
             </div>
             <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: 4 }}>
-              Opening: {formatLKR(f.opening_balance)}
+              {l('Opening', 'ஆரம்ப இருப்பு', 'ආරම්භක ශේෂය')}: {formatLKR(f.opening_balance)}
             </div>
             <div style={{ marginTop: 8 }}>
               <span style={{
@@ -67,7 +67,7 @@ export default async function FundsPage() {
                 background: f.visibility === 'public' ? '#dcfce7' : '#f3f4f6',
                 color: f.visibility === 'public' ? '#166534' : '#6b7280',
               }}>
-                {f.visibility}
+                {f.visibility === 'public' ? l('Public', 'பொது', 'පොදු') : l('Private', 'தனிப்பட்ட', 'පෞද්ගලික')}
               </span>
             </div>
           </div>
@@ -77,77 +77,77 @@ export default async function FundsPage() {
       <div className="grid-2">
         {/* Add Fund */}
         <div className="dash-card">
-          <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 16, color: 'var(--color-deep-teal)' }}>Add New Fund</div>
+          <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 16, color: 'var(--color-deep-teal)' }}>{l('Add New Fund', 'புதிய நிதி சேர்', 'නව අරමුදලක් එක් කරන්න')}</div>
           <form action={createFund} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={row}>
-              <label style={lbl}>Masjid *</label>
+              <label style={lbl}>{l('Masjid', 'மஸ்ஜித்', 'මස්ජිදය')} *</label>
               <input type="hidden" name="masjid_id" value={activeMasjid?.id ?? mid ?? ''} />
               <div style={{ ...inp, background: '#f7f7f3', color: 'var(--color-text-secondary)', fontWeight: 600 }}>{activeMasjid?.name ?? '—'}</div>
             </div>
             <div style={row}>
-              <label style={lbl}>Fund Name *</label>
-              <input name="name" required style={inp} placeholder="e.g. Building Renovation Fund" />
+              <label style={lbl}>{l('Fund Name', 'நிதியின் பெயர்', 'අරමුදලේ නම')} *</label>
+              <input name="name" required style={inp} placeholder={l('e.g. Building Renovation Fund', 'உ.ம்: கட்டிடப் புனரமைப்பு நிதி', 'උදා: ගොඩනැගිලි ප්‍රතිසංස්කරණ අරමුදල')} />
             </div>
             <div style={row}>
-              <label style={lbl}>Type *</label>
+              <label style={lbl}>{t('tbl_type')} *</label>
               <select name="type" required style={inp}>
-                {Object.entries(FUND_TYPE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                {Object.entries(FUND_TYPE_LABELS).map(([v, lblTxt]) => <option key={v} value={v}>{lblTxt}</option>)}
               </select>
             </div>
             <div style={row}>
-              <label style={lbl}>Opening Balance (LKR)</label>
+              <label style={lbl}>{l('Opening Balance (LKR)', 'ஆரம்ப இருப்பு (LKR)', 'ආරම්භක ශේෂය (LKR)')}</label>
               <input name="opening_balance" type="number" min={0} step="any" style={inp} defaultValue={0} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div style={row}>
-                <label style={lbl}>Visibility</label>
+                <label style={lbl}>{l('Visibility', 'தெரிவுநிலை', 'දෘශ්‍යතාව')}</label>
                 <select name="visibility" style={inp}>
-                  <option value="private">Private</option>
-                  <option value="public">Public</option>
+                  <option value="private">{l('Private', 'தனிப்பட்ட', 'පෞද්ගලික')}</option>
+                  <option value="public">{l('Public', 'பொது', 'පොදු')}</option>
                 </select>
               </div>
               <div style={row}>
-                <label style={lbl}>Restricted?</label>
+                <label style={lbl}>{l('Restricted?', 'கட்டுப்படுத்தப்பட்டதா?', 'සීමා කළ?')}</label>
                 <select name="is_restricted" style={inp}>
-                  <option value="false">No</option>
-                  <option value="true">Yes</option>
+                  <option value="false">{l('No', 'இல்லை', 'නැත')}</option>
+                  <option value="true">{l('Yes', 'ஆம்', 'ඔව්')}</option>
                 </select>
               </div>
             </div>
-            <button type="submit" style={submitBtn}>Create Fund</button>
+            <button type="submit" style={submitBtn}>{l('Create Fund', 'நிதியை உருவாக்கு', 'අරමුදල සාදන්න')}</button>
           </form>
         </div>
 
         {/* Transfer Between Funds */}
         <div className="dash-card">
-          <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 16, color: 'var(--color-deep-teal)' }}>Transfer Between Funds</div>
+          <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 16, color: 'var(--color-deep-teal)' }}>{l('Transfer Between Funds', 'நிதிகளுக்கிடையே பரிமாற்றம்', 'අරමුදල් අතර හුවමාරුව')}</div>
           <form action={transferFunds} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <input type="hidden" name="masjid_id" value={activeMasjid?.id ?? mid ?? ''} />
             <div style={row}>
-              <label style={lbl}>From Fund *</label>
+              <label style={lbl}>{l('From Fund', 'எந்த நிதியிலிருந்து', 'අරමුදලෙන්')} *</label>
               <select name="from_fund_id" required style={inp}>
-                <option value="">Select fund…</option>
+                <option value="">{l('Select fund…', 'நிதியைத் தேர்ந்தெடு…', 'අරමුදල තෝරන්න…')}</option>
                 {(funds ?? []).map(f => (
                   <option key={f.id} value={f.id}>{f.name} — {formatLKR(f.current_balance)}</option>
                 ))}
               </select>
             </div>
             <div style={row}>
-              <label style={lbl}>To Fund *</label>
+              <label style={lbl}>{l('To Fund', 'எந்த நிதிக்கு', 'අරමුදලට')} *</label>
               <select name="to_fund_id" required style={inp}>
-                <option value="">Select fund…</option>
+                <option value="">{l('Select fund…', 'நிதியைத் தேர்ந்தெடு…', 'අරමුදල තෝරන්න…')}</option>
                 {(funds ?? []).map(f => (
                   <option key={f.id} value={f.id}>{f.name}</option>
                 ))}
               </select>
             </div>
             <div style={row}>
-              <label style={lbl}>Amount (LKR) *</label>
+              <label style={lbl}>{l('Amount (LKR)', 'தொகை (LKR)', 'මුදල (LKR)')} *</label>
               <input name="amount" type="number" min={1} step="any" required style={inp} />
             </div>
             <div style={row}>
-              <label style={lbl}>Notes</label>
-              <input name="notes" style={inp} placeholder="Reason for transfer" />
+              <label style={lbl}>{l('Notes', 'குறிப்புகள்', 'සටහන්')}</label>
+              <input name="notes" style={inp} placeholder={l('Reason for transfer', 'பரிமாற்றத்திற்கான காரணம்', 'හුවමාරු කිරීමේ හේතුව')} />
             </div>
             <button type="submit" style={{ ...submitBtn, background: 'var(--color-deep-teal)' }}>Transfer</button>
           </form>

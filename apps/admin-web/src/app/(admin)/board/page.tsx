@@ -25,7 +25,20 @@ type BoardMember = { id: string; name: string; position: string; phone: string |
 
 export default async function BoardPage() {
   const supabase = await createClient()
-  const [{ t }, masjidId] = await Promise.all([getServerT(), getActiveMasjidId()])
+  const [{ t, l }, masjidId] = await Promise.all([getServerT(), getActiveMasjidId()])
+  const positions = [
+    { value: 'president',        label: l('President', 'தலைவர்', 'සභාපති') },
+    { value: 'vice_president',   label: l('Vice President', 'உப தலைவர்', 'උප සභාපති') },
+    { value: 'secretary',        label: l('Secretary', 'செயலாளர்', 'ලේකම්') },
+    { value: 'joint_secretary',  label: l('Joint Secretary', 'இணைச் செயலாளர்', 'සම ලේකම්') },
+    { value: 'treasurer',        label: l('Treasurer', 'பொருளாளர்', 'භාණ්ඩාගාරික') },
+    { value: 'asst_treasurer',   label: l('Asst. Treasurer', 'உதவி பொருளாளர்', 'සහකාර භාණ්ඩාගාරික') },
+    { value: 'trustee',          label: l('Trustee', 'நம்பிக்கையாளர்', 'භාරකරු') },
+    { value: 'advisor',          label: l('Advisor', 'ஆலோசகர்', 'උපදේශක') },
+    { value: 'committee_member', label: l('Committee Member', 'குழு உறுப்பினர்', 'කමිටු සාමාජික') },
+    { value: 'other',            label: l('Other', 'மற்றவை', 'වෙනත්') },
+  ]
+  const posLabel = Object.fromEntries(positions.map(p => [p.value, p.label]))
   const today    = new Date().toISOString().split('T')[0]
 
   const { data: all } = await supabase
@@ -66,7 +79,11 @@ export default async function BoardPage() {
         </div>
       </div>
       <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 20 }}>
-        The elected committee — their positions, names and tenure. When a term ends, archive it and the names stay on record under Past Committees.
+        {l(
+          'The elected committee — their positions, names and tenure. When a term ends, archive it and the names stay on record under Past Committees.',
+          'தெரிவு செய்யப்பட்ட நிர்வாக சபை — பதவிகள், பெயர்கள் மற்றும் பதவிக்காலம். பதவிக்காலம் முடிந்ததும் அதனை காப்பகப்படுத்தலாம்.',
+          'තේරී පත් වූ කමිටුව — තනතුරු, නම් සහ සේවා කාලය. කාලය අවසන් වූ විට එය සංරක්ෂණය කළ හැක.'
+        )}
       </p>
 
       <div className="form-split">
@@ -74,19 +91,19 @@ export default async function BoardPage() {
         <div style={{ background: 'white', borderRadius: 12, boxShadow: '0 1px 4px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 16px', borderBottom: '1px solid var(--color-neutral-light)', flexWrap: 'wrap' }}>
             <div>
-              <div style={{ fontWeight: 700, color: 'var(--color-deep-teal)' }}>Current Committee</div>
+              <div style={{ fontWeight: 700, color: 'var(--color-deep-teal)' }}>{l('Current Committee', 'தற்போதைய சபை', 'වත්මන් කමිටුව')}</div>
               <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                {current.length} member{current.length === 1 ? '' : 's'}{servingSince ? ` · serving since ${fmtDate(servingSince)}` : ''}
+                {current.length} {t('gen_members')}{servingSince ? ` · ${l('serving since', 'பணி தொடக்கம்', 'සේවය ආරම්භය')} ${fmtDate(servingSince)}` : ''}
               </div>
             </div>
             {current.length > 0 && (
               <details>
                 <summary style={{ listStyle: 'none', cursor: 'pointer', background: 'var(--color-light-cream)', color: 'var(--color-deep-teal)', border: '1px solid var(--color-neutral-light)', borderRadius: 8, padding: '6px 12px', fontSize: 12, fontWeight: 700 }}>
-                  End term & archive
+                  {l('End term & archive', 'பதவிக்காலம் முடித்து காப்பகப்படுத்து', 'කාලය අවසන් කර සංරක්ෂණය කරන්න')}
                 </summary>
                 <form action={endCurrentTerm.bind(null, masjidId)} style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 }}>
                   <input type="date" name="end_date" defaultValue={today} style={{ ...inp, width: 'auto', padding: '6px 10px' }} />
-                  <button type="submit" style={{ background: '#b45309', color: 'white', border: 'none', borderRadius: 8, padding: '7px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Archive</button>
+                  <button type="submit" style={{ background: '#b45309', color: 'white', border: 'none', borderRadius: 8, padding: '7px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>{l('Archive', 'காப்பகப்படுத்து', 'සංරක්ෂණය')}</button>
                 </form>
               </details>
             )}
@@ -95,26 +112,26 @@ export default async function BoardPage() {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
               <thead>
                 <tr style={{ background: 'var(--color-neutral-light)' }}>
-                  {['Position', 'Name', 'Phone', 'Since', ''].map(h => (
+                  {[l('Position', 'பதவி', 'තනතුර'), t('mem_full_name'), t('mem_phone'), l('Since', 'தொடக்கம்', 'සිට'), ''].map(h => (
                     <th key={h} style={th}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {current.length === 0 && (
-                  <tr><td colSpan={5} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>No serving committee yet. Add members on the right.</td></tr>
+                  <tr><td colSpan={5} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>{l('No serving committee yet. Add members on the right.', 'தற்போதைய சபை உறுப்பினர்கள் இல்லை. வலதுபுறத்தில் சேர்க்கவும்.', 'තවම වත්මන් කමිටු සාමාජිකයන් නොමැත. දකුණු පසින් එක් කරන්න.')}</td></tr>
                 )}
                 {current.map(m => (
                   <tr key={m.id} style={{ borderTop: '1px solid var(--color-neutral-light)' }}>
-                    <td style={{ padding: '10px 14px', fontWeight: 700, color: 'var(--color-deep-teal)', whiteSpace: 'nowrap' }}>{POS_LABEL[m.position] ?? m.position}</td>
+                    <td style={{ padding: '10px 14px', fontWeight: 700, color: 'var(--color-deep-teal)', whiteSpace: 'nowrap' }}>{posLabel[m.position] ?? m.position}</td>
                     <td style={{ padding: '10px 14px', fontWeight: 600 }}>{m.name}</td>
                     <td style={{ padding: '10px 14px', color: 'var(--color-text-secondary)' }}>{m.phone ?? '—'}</td>
                     <td style={{ padding: '10px 14px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{fmtDate(m.term_start)}</td>
                     <td style={{ padding: '10px 14px' }}>
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <Link href={`/board/${m.id}/edit`} style={{ background: 'var(--color-light-cream)', color: 'var(--color-deep-teal)', border: '1px solid var(--color-neutral-light)', borderRadius: 6, padding: '4px 10px', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>Edit</Link>
+                        <Link href={`/board/${m.id}/edit`} style={{ background: 'var(--color-light-cream)', color: 'var(--color-deep-teal)', border: '1px solid var(--color-neutral-light)', borderRadius: 6, padding: '4px 10px', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>{t('btn_edit')}</Link>
                         <form action={deleteBoardMember.bind(null, m.id)}>
-                          <button type="submit" style={{ background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 12, cursor: 'pointer', fontWeight: 700 }}>Remove</button>
+                          <button type="submit" style={{ background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 12, cursor: 'pointer', fontWeight: 700 }}>{t('btn_delete')}</button>
                         </form>
                       </div>
                     </td>
@@ -127,19 +144,19 @@ export default async function BoardPage() {
 
         {/* Add form */}
         <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
-          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>Add Board Member</div>
+          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>{l('Add Board Member', 'சபை உறுப்பினரைச் சேர்', 'කමිටු සාමාජිකයෙකු එක් කරන්න')}</div>
           <form action={addBoardMember} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <input type="hidden" name="masjid_id" value={masjidId} />
-            <Field label="Position *">
+            <Field label={`${l('Position', 'பதவி', 'තනතුර')} *`}>
               <select name="position" required style={inp}>
-                {POSITIONS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                {positions.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
               </select>
             </Field>
-            <Field label="Full Name *"><input name="name" required style={inp} /></Field>
-            <Field label="Phone"><input name="phone" type="tel" style={inp} /></Field>
-            <Field label="Email"><input name="email" type="email" style={inp} /></Field>
-            <Field label="Term start"><input name="term_start" type="date" defaultValue={today} style={inp} /></Field>
-            <button type="submit" style={submitBtn}>Add Member</button>
+            <Field label={`${t('mem_full_name')} *`}><input name="name" required style={inp} /></Field>
+            <Field label={t('mem_phone')}><input name="phone" type="tel" style={inp} /></Field>
+            <Field label={l('Email', 'மின்னஞ்சல்', 'විද්‍යුත් තැපෑල')}><input name="email" type="email" style={inp} /></Field>
+            <Field label={l('Term start', 'பதவி தொடக்கம்', 'කාලය ආරම්භය')}><input name="term_start" type="date" defaultValue={today} style={inp} /></Field>
+            <button type="submit" style={submitBtn}>{t('btn_add')}</button>
           </form>
         </div>
       </div>
@@ -147,29 +164,29 @@ export default async function BoardPage() {
       {/* Past committees */}
       {pastGroups.length > 0 && (
         <div style={{ marginTop: 32 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-deep-teal)', marginBottom: 4 }}>Past Committees</h2>
-          <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 14 }}>A permanent record of who served, and when.</p>
+          <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-deep-teal)', marginBottom: 4 }}>{l('Past Committees', 'முந்தைய சபைகள்', 'පසුගිය කමිටු')}</h2>
+          <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 14 }}>{l('A permanent record of who served, and when.', 'முன்பு சேவையாற்றியவர்களின் நிரந்தர பதிவு.', 'කලින් සේවය කළ අයගේ ස්ථිර වාර්තාව.')}</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {pastGroups.map((g, i) => (
               <details key={g.end} open={i === 0} style={{ background: 'white', borderRadius: 12, boxShadow: '0 1px 4px rgba(0,0,0,0.06)', overflow: 'hidden' }}>
                 <summary style={{ listStyle: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 16px' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <span style={{ fontWeight: 700, color: 'var(--color-deep-teal)' }}>{fmtMY(g.start)} – {fmtMY(g.end)}</span>
-                    <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{g.list.length} member{g.list.length === 1 ? '' : 's'}</span>
+                    <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{g.list.length} {t('gen_members')}</span>
                   </span>
-                  <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>Term ended {fmtDate(g.end)}</span>
+                  <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{l('Term ended', 'பதவி முடிந்தது', 'කාලය අවසන්')} {fmtDate(g.end)}</span>
                 </summary>
                 <div className="table-wrap" style={{ borderTop: '1px solid var(--color-neutral-light)' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
                     <thead>
                       <tr style={{ background: 'var(--color-neutral-light)' }}>
-                        {['Position', 'Name', 'Phone', 'Tenure'].map(h => <th key={h} style={th}>{h}</th>)}
+                        {[l('Position', 'பதவி', 'තනතුර'), t('mem_full_name'), t('mem_phone'), l('Tenure', 'பதவிக்காலம்', 'සේවා කාලය')].map(h => <th key={h} style={th}>{h}</th>)}
                       </tr>
                     </thead>
                     <tbody>
                       {g.list.map(m => (
                         <tr key={m.id} style={{ borderTop: '1px solid var(--color-neutral-light)' }}>
-                          <td style={{ padding: '10px 14px', fontWeight: 700, color: 'var(--color-deep-teal)', whiteSpace: 'nowrap' }}>{POS_LABEL[m.position] ?? m.position}</td>
+                          <td style={{ padding: '10px 14px', fontWeight: 700, color: 'var(--color-deep-teal)', whiteSpace: 'nowrap' }}>{posLabel[m.position] ?? m.position}</td>
                           <td style={{ padding: '10px 14px', fontWeight: 600 }}>{m.name}</td>
                           <td style={{ padding: '10px 14px', color: 'var(--color-text-secondary)' }}>{m.phone ?? '—'}</td>
                           <td style={{ padding: '10px 14px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{fmtDate(m.term_start)} – {fmtDate(m.term_end)}</td>

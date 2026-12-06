@@ -80,9 +80,6 @@ export function TopHeader({ user, onMenuClick, masjids, activeId, isMulti }: {
           }}
         >
           <span>{t('btn_sign_out')}</span>
-          {t('btn_sign_out') !== 'Sign out' && (
-            <span style={{ fontSize: '0.65em', opacity: 0.55, fontWeight: 400 }}>Sign out</span>
-          )}
         </button>
       </div>
     </header>

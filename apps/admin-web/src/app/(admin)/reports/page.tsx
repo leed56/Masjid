@@ -18,7 +18,7 @@ export default async function ReportsPage({
   const month       = Math.min(12, Math.max(1, Number(searchParams.month ?? current.month)))
   const { start, end } = getMonthDateRange(year, month)
 
-  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
+  const [{ data: masjids }, activeMid, { t, l }] = await Promise.all([
     getMyMasjids('id, name'),
     getActiveMasjidId(),
     getServerT(),
@@ -189,8 +189,9 @@ export default async function ReportsPage({
       {/* ── Monthly Collection ── */}
       {report === 'collection' && (
         <Table
-          title={`Payment Collection — ${monthLabel}`}
-          headers={['Member', 'ID', 'Date', 'Method', 'Amount']}
+          title={`${t('dash_fee_collection')} — ${monthLabel}`}
+          headers={[l('Member', 'உறுப்பினர்', 'සාමාජිකයා'), l('ID', 'குறியீடு', 'අංකය'), l('Date', 'திகதி', 'දිනය'), l('Method', 'முறை', 'ක්‍රමය'), l('Amount', 'தொகை', 'මුදල')]}
+          empty={t('gen_no_data')}
           rows={collectionRows.map(r => {
             const m = (Array.isArray(r.members) ? r.members[0] : r.members) as { full_name: string; member_code: string } | null
             return [m?.full_name ?? '—', m?.member_code ?? '—', formatDate(r.payment_date), r.method, formatLKR(r.amount)]
@@ -201,8 +202,9 @@ export default async function ReportsPage({
       {/* ── Unpaid Members ── */}
       {report === 'unpaid' && (
         <Table
-          title={`Unpaid Members — ${monthLabel}`}
-          headers={['Member', 'Member Code', 'Phone', 'Balance Due', 'Status']}
+          title={`${t('mem_unpaid')} — ${monthLabel}`}
+          headers={[l('Member', 'உறுப்பினர்', 'සාමාජිකයා'), t('mem_member_code'), t('mem_phone'), l('Balance Due', 'நிலுவை தொகை', 'ගෙවිය යුතු'), t('mem_status')]}
+          empty={t('gen_no_data')}
           rows={unpaidRows.map(r => {
             const m = (Array.isArray(r.members) ? r.members[0] : r.members) as { full_name: string; member_code: string; phone: string } | null
             const bal = Math.max(0, Number(r.amount_due ?? 0) - Number(r.amount_paid ?? 0))
@@ -214,12 +216,13 @@ export default async function ReportsPage({
       {/* ── Fund Balances ── */}
       {report === 'funds' && (
         <Table
-          title="Fund Balances"
-          headers={['Fund', 'Type', 'Restricted', 'Status', 'Balance']}
+          title={t('dash_fund_balances')}
+          headers={[l('Fund', 'நிதி', 'අරමුදල'), t('tbl_type'), l('Restricted', 'கட்டுப்படுத்தப்பட்டது', 'සීමා කළ'), t('mem_status'), l('Balance', 'இருப்பு', 'ශේෂය')]}
+          empty={t('gen_no_data')}
           rows={fundRows.map(f => [
             f.name,
             f.type.replace(/_/g, ' '),
-            f.is_restricted ? 'Yes' : 'No',
+            f.is_restricted ? l('Yes', 'ஆம்', 'ඔව්') : l('No', 'இல்லை', 'නැත'),
             f.status,
             formatLKR(f.current_balance),
           ])}
@@ -229,8 +232,9 @@ export default async function ReportsPage({
       {/* ── Expenses ── */}
       {report === 'expenses' && (
         <Table
-          title={`Approved Expenses — ${monthLabel}`}
-          headers={['Date', 'Category', 'Fund', 'Paid To', 'Method', 'Amount']}
+          title={`${t('nav_expenses')} — ${monthLabel}`}
+          headers={[l('Date', 'திகதி', 'දිනය'), l('Category', 'வகை', 'කාණ්ඩය'), l('Fund', 'நிதி', 'අරමුදල'), l('Paid To', 'பெறுநர்', 'ගෙවූ අය'), l('Method', 'முறை', 'ක්‍රමය'), l('Amount', 'தொகை', 'මුදල')]}
+          empty={t('gen_no_data')}
           rows={expenseRows.map(r => {
             const f = r.funds as { name: string } | null
             return [formatDate(r.expense_date), r.category.replace(/_/g, ' '), f?.name ?? '—', r.paid_to ?? '—', r.method ?? '—', formatLKR(r.amount)]
@@ -241,8 +245,9 @@ export default async function ReportsPage({
       {/* ── Salaries ── */}
       {report === 'salaries' && (
         <Table
-          title={`Salary Payments — ${monthLabel}`}
-          headers={['Staff', 'Role', 'Basic', 'Allowance', 'Deduction', 'Bonus', 'Net Paid', 'Paid Date']}
+          title={`${t('nav_salaries')} — ${monthLabel}`}
+          headers={[t('tbl_staff'), t('tbl_role'), l('Basic', 'அடிப்படை', 'මූලික'), l('Allowance', 'படிகள்', 'දීමනාව'), l('Deduction', 'கழிவு', 'අඩුකිරීම'), l('Bonus', 'போனஸ்', 'බෝනස්'), l('Net Paid', 'நிகர தொகை', 'ශුද්ධ ගෙවීම'), l('Paid Date', 'செலுத்திய திகதி', 'ගෙවූ දිනය')]}
+          empty={t('gen_no_data')}
           rows={salaryRows.map(r => {
             const st = r.staff as { full_name: string; role: string } | null
             return [
@@ -258,7 +263,7 @@ export default async function ReportsPage({
   )
 }
 
-function Table({ title, headers, rows }: { title: string; headers: string[]; rows: string[][] }) {
+function Table({ title, headers, rows, empty }: { title: string; headers: string[]; rows: string[][]; empty: string }) {
   return (
     <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
       <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 16, color: 'var(--color-deep-teal)' }}>{title}</div>
@@ -271,7 +276,7 @@ function Table({ title, headers, rows }: { title: string; headers: string[]; row
           </thead>
           <tbody>
             {rows.length === 0 && (
-              <tr><td colSpan={headers.length} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>No data for this period.</td></tr>
+              <tr><td colSpan={headers.length} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>{empty}</td></tr>
             )}
             {rows.map((row, i) => (
               <tr key={i} style={{ borderBottom: '1px solid var(--color-neutral-light)' }}>

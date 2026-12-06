@@ -6,7 +6,7 @@ import { DeleteAreaButton } from './DeleteAreaButton'
 
 export default async function AreasSettingsPage() {
   const supabase = await createClient()
-  const [{ t }, masjidId] = await Promise.all([getServerT(), getActiveMasjidId()])
+  const [{ t, l }, masjidId] = await Promise.all([getServerT(), getActiveMasjidId()])
 
   const { data: mjRow } = await supabase.from('masjids').select('name').eq('id', masjidId).maybeSingle()
   const masjidName = (mjRow as any)?.name ?? ''
@@ -39,31 +39,34 @@ export default async function AreasSettingsPage() {
     <div style={{ maxWidth: 620 }}>
       <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>{t('mem_manage_areas')}</h1>
       <p style={{ color: 'var(--color-text-secondary)', fontSize: 14, marginBottom: 24 }}>
-        Define how <strong>{masjidName}</strong> divides its community — by road, block, apartment, or any grouping you use.
-        Members are assigned to an area when registered.
+        {l(
+          `Define how ${masjidName} divides its community — by road, block, apartment, or any grouping you use.`,
+          `${masjidName} சமூகத்தைப் பிரிக்கும் பகுதிகளை (வீதி, தொகுதி, அடுக்குமாடி) இங்கே வரையறுக்கவும்.`,
+          `${masjidName} ප්‍රජාව බෙදා ඇති ප්‍රදේශ (පාර, කලාපය, මහල් නිවාස) මෙහි සකසන්න.`
+        )}
       </p>
 
       <div style={{ display: 'flex', gap: 12, marginBottom: 24 }}>
-        <StatChip label="Areas defined"    value={(areas ?? []).length} color="var(--color-deep-teal)" />
-        <StatChip label="Members assigned" value={totalAssigned}        color="var(--color-primary-green)" />
-        <StatChip label="Not yet assigned" value={(totalMembers ?? 0) - totalAssigned} color="var(--color-warning)" />
+        <StatChip label={l('Areas defined', 'வரையறுக்கப்பட்ட பகுதிகள்', 'නිර්වචනය කළ ප්‍රදේශ')} value={(areas ?? []).length} color="var(--color-deep-teal)" />
+        <StatChip label={l('Members assigned', 'ஒதுக்கப்பட்ட உறுப்பினர்கள்', 'පවරා ඇති සාමාජිකයන්')} value={totalAssigned} color="var(--color-primary-green)" />
+        <StatChip label={l('Not yet assigned', 'ஒதுக்கப்படாதவர்கள்', 'තවම පවරා නැති')} value={(totalMembers ?? 0) - totalAssigned} color="var(--color-warning)" />
       </div>
 
       <div style={{ background: 'white', borderRadius: 12, overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.06)', marginBottom: 20 }}>
         {(areas ?? []).length === 0 ? (
           <div style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-secondary)' }}>
             <div style={{ fontSize: 32, marginBottom: 8 }}>🗺️</div>
-            <div style={{ fontWeight: 600, marginBottom: 4 }}>No areas defined yet</div>
-            <div style={{ fontSize: 13 }}>Add your first area below — e.g. "Station Road", "Block A", or "Sunrise Apartments"</div>
+            <div style={{ fontWeight: 600, marginBottom: 4 }}>{l('No areas defined yet', 'பகுதிகள் எதுவும் இன்னும் சேர்க்கப்படவில்லை', 'තවම ප්‍රදේශ කිසිවක් එක් කර නොමැත')}</div>
+            <div style={{ fontSize: 13 }}>{l('Add your first area below — e.g. "Station Road", "Block A"', 'கீழே உங்கள் முதல் பகுதியைச் சேர்க்கவும் — உ.ம்: "Station Road"', 'පහතින් ඔබේ පළමු ප්‍රදේශය එක් කරන්න — උදා: "Station Road"')}</div>
           </div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'var(--color-neutral-light)' }}>
-                <th style={th}>Order</th>
-                <th style={th}>Area Name</th>
-                <th style={th}>Members</th>
-                <th style={th}>Actions</th>
+                <th style={th}>{l('Order', 'வரிசை', 'අනුපිළිවෙල')}</th>
+                <th style={th}>{t('mem_area')}</th>
+                <th style={th}>{t('nav_members')}</th>
+                <th style={th}>{l('Actions', 'செயல்கள்', 'ක්‍රියා')}</th>
               </tr>
             </thead>
             <tbody>
@@ -87,17 +90,17 @@ export default async function AreasSettingsPage() {
                   <td style={{ padding: '10px 14px' }}>
                     {countMap[area.id] ? (
                       <span style={{ background: '#dcfce7', color: '#16a34a', padding: '2px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700 }}>
-                        {countMap[area.id]} member{countMap[area.id] !== 1 ? 's' : ''}
+                        {countMap[area.id]} {t('gen_members')}
                       </span>
                     ) : (
-                      <span style={{ color: 'var(--color-text-secondary)', fontSize: 12 }}>No members yet</span>
+                      <span style={{ color: 'var(--color-text-secondary)', fontSize: 12 }}>{l('No members yet', 'உறுப்பினர்கள் இல்லை', 'සාමාජිකයන් නැත')}</span>
                     )}
                   </td>
                   <td style={{ padding: '10px 14px' }}>
                     {!countMap[area.id] ? (
                       <DeleteAreaButton id={area.id} name={area.name} />
                     ) : (
-                      <span style={{ fontSize: 11, color: '#9ca3af' }}>Reassign members to delete</span>
+                      <span style={{ fontSize: 11, color: '#9ca3af' }}>{l('Reassign members to delete', 'நீக்க உறுப்பினர்களை மாற்றவும்', 'මැකීමට සාමාජිකයන් මාරු කරන්න')}</span>
                     )}
                   </td>
                 </tr>
@@ -108,21 +111,25 @@ export default async function AreasSettingsPage() {
       </div>
 
       <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
-        <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>Add New Area</div>
+        <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>{l('Add New Area', 'புதிய பகுதி சேர்', 'නව ප්‍රදේශයක් එක් කරන්න')}</div>
         <form action={createArea} style={{ display: 'flex', gap: 10 }}>
           <input type="hidden" name="masjid_id" value={masjidId} />
           <input
             name="name"
             required
             style={{ flex: 1, border: '1px solid var(--color-neutral-light)', borderRadius: 8, padding: '10px 14px', fontSize: 14 }}
-            placeholder="e.g. Station Road / Block A / Sunrise Apartments / North Zone"
+            placeholder={l('e.g. Station Road / Block A', 'உ.ம்: Station Road / Block A', 'උදා: Station Road / Block A')}
           />
           <button type="submit" style={{ background: 'var(--color-primary-green)', color: 'white', border: 'none', borderRadius: 8, padding: '10px 20px', fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-            + Add Area
+            + {t('btn_add')}
           </button>
         </form>
         <div style={{ marginTop: 14, padding: 12, background: '#f0fdf4', borderRadius: 8, fontSize: 12, color: '#166534' }}>
-          💡 <strong>Tip:</strong> Add areas in the order your collectors visit them — you can reorder anytime using the ▲▼ buttons above.
+          💡 {l(
+            'Tip: Add areas in the order your collectors visit them — you can reorder anytime using the ▲▼ buttons above.',
+            'குறிப்பு: வசூலிப்பவர்கள் செல்லும் வரிசையில் பகுதிகளைச் சேர்க்கவும் — ▲▼ பொத்தான்கள் மூலம் எப்போது வேண்டுமானாலும் வரிசையை மாற்றலாம்.',
+            'ඉඟිය: එකතු කරන්නන් යන අනුපිළිවෙලට ප්‍රදේශ එක් කරන්න — ඉහත ▲▼ බොත්තම් මගින් ඕනෑම වේලාවක පිළිවෙල වෙනස් කළ හැක.'
+          )}
         </div>
       </div>
     </div>

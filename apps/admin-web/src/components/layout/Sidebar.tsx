@@ -137,7 +137,6 @@ export function Sidebar({ open = false, isSuperAdmin = false, masjidName, masjid
               {isOpen && group.items.map(item => {
                 const active  = item.href === activeHref
                 const locLabel = t(item.key)
-                const enLabel  = translations.en[item.key]
                 return (
                   <Link
                     key={item.href}
@@ -153,13 +152,8 @@ export function Sidebar({ open = false, isSuperAdmin = false, masjidName, masjid
                     }}
                   >
                     <item.Icon size={17} strokeWidth={2} style={{ flexShrink: 0, opacity: active ? 1 : 0.85 }} />
-                    <span style={{ display: 'flex', flexDirection: 'column', gap: isNonEn ? 1 : 0, minWidth: 0 }}>
-                      <span style={{ fontSize: isNonEn ? 13 : 13.5, fontWeight: active ? 700 : 400, lineHeight: 1.3 }}>
-                        {locLabel}
-                      </span>
-                      {isNonEn && (
-                        <span style={{ fontSize: 10, opacity: 0.5, fontWeight: 400, lineHeight: 1.1 }}>{enLabel}</span>
-                      )}
+                    <span style={{ fontSize: isNonEn ? 13 : 13.5, fontWeight: active ? 700 : 400, lineHeight: 1.3 }}>
+                      {locLabel}
                     </span>
                   </Link>
                 )

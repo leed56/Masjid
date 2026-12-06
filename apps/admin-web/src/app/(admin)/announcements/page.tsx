@@ -28,7 +28,23 @@ export default async function AnnouncementsPage({
   searchParams: { category?: string; status?: string }
 }) {
   const supabase     = await createClient()
-  const [{ t }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
+  const [{ t, l }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
+  const tabs: [string, string][] = [
+    ['all',              l('All', 'அனைத்தும்', 'සියල්ල')],
+    ['general',          l('General', 'பொது', 'සාමාන්‍ය')],
+    ['janaza',           t('nav_janaza')],
+    ['jumma',            l('Jumma', 'ஜும்மா', 'ජුම්මා')],
+    ['ramadan',          t('nav_ramadan')],
+    ['payment_reminder', l('Fee Reminders', 'கட்டண நினைவூட்டல்', 'ගාස්තු සිහිකැඳවීම්')],
+    ['emergency',        l('Emergency', 'அவசரம்', 'හදිසි')],
+  ]
+  const statusLabels: Record<string, string> = {
+    '':        l('All Statuses', 'அனைத்து நிலைகளும்', 'සියලු තත්වයන්'),
+    draft:     l('Draft', 'வரைவு', 'කෙටුම්පත'),
+    scheduled: l('Scheduled', 'திட்டமிடப்பட்டது', 'නියමිත'),
+    published: l('Published', 'வெளியிடப்பட்டது', 'ප්‍රකාශිත'),
+    archived:  l('Archived', 'காப்பகப்படுத்தப்பட்டது', 'සංරක්ෂිත'),
+  }
   const category     = searchParams.category ?? 'all'
   const statusFilter = searchParams.status ?? ''
 
@@ -55,7 +71,7 @@ export default async function AnnouncementsPage({
 
       {/* Category tabs */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-        {TABS.map(([v, l]) => (
+        {tabs.map(([v, label]) => (
           <Link key={v} href={`/announcements?category=${v}${statusFilter ? `&status=${statusFilter}` : ''}`}
             style={{
               padding: '6px 14px', borderRadius: 20, fontSize: 13, fontWeight: 500, textDecoration: 'none',
@@ -63,13 +79,13 @@ export default async function AnnouncementsPage({
               color:      category === v ? 'white' : 'var(--color-text-secondary)',
               border:     '1px solid var(--color-neutral-light)',
             }}>
-            {l}
+            {label}
           </Link>
         ))}
       </div>
 
       {/* Status filter */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
         {['', 'draft', 'scheduled', 'published', 'archived'].map(s => (
           <Link key={s} href={`/announcements?category=${category}${s ? `&status=${s}` : ''}`}
             style={{
@@ -77,7 +93,7 @@ export default async function AnnouncementsPage({
               background: statusFilter === s ? (STATUS_COLORS[s] ?? 'var(--color-deep-teal)') : 'var(--color-neutral-light)',
               color: statusFilter === s ? 'white' : 'var(--color-text-secondary)',
             }}>
-            {s || 'All Statuses'}
+            {statusLabels[s] ?? s}
           </Link>
         ))}
       </div>
@@ -86,7 +102,7 @@ export default async function AnnouncementsPage({
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {(announcements ?? []).length === 0 && (
           <div style={{ textAlign: 'center', padding: 48, color: 'var(--color-text-secondary)', background: 'white', borderRadius: 12 }}>
-            No announcements found.
+            {l('No announcements found.', 'அறிவிப்புகள் எதுவும் இல்லை.', 'නිවේදන කිසිවක් හමු නොවීය.')}
           </div>
         )}
         {(announcements ?? []).map(a => (

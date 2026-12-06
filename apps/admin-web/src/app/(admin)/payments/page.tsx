@@ -10,7 +10,19 @@ export default async function PaymentsPage({
   searchParams: { status?: string; method?: string }
 }) {
   const supabase = await createClient()
-  const [{ t }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
+  const [{ t, l }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
+  const statusLabels: Record<string, string> = {
+    approved: l('Approved', 'அங்கீகரிக்கப்பட்டது', 'අනුමත'),
+    pending:  l('Pending', 'நிலுவையில்', 'පොරොත්තු'),
+    rejected: l('Rejected', 'நிராகரிக்கப்பட்டது', 'ප්‍රතික්ෂේප'),
+    voided:   l('Voided', 'ரத்து செய்யப்பட்டது', 'අවලංගු'),
+  }
+  const methodLabels: Record<string, string> = {
+    cash:          l('Cash', 'பணம்', 'මුදල්'),
+    bank_transfer: l('Bank Transfer', 'வங்கி பரிமாற்றம்', 'බැංකු හුවමාරුව'),
+    cheque:        l('Cheque', 'காசோலை', 'චෙක්පත'),
+    other:         l('Other', 'மற்றவை', 'වෙනත්'),
+  }
 
   let query = supabase
     .from('payments')
@@ -34,14 +46,14 @@ export default async function PaymentsPage({
         <Link href="/payments/collect" style={actionBtn}>+ {t('btn_add')} {t('nav_payments')}</Link>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
         {[
-          { label: 'All',           href: '/payments' },
-          { label: 'Approved',      href: '/payments?status=approved' },
-          { label: 'Pending',       href: '/payments?status=pending' },
-          { label: 'Rejected',      href: '/payments?status=rejected' },
-          { label: 'Cash',          href: '/payments?method=cash' },
-          { label: 'Bank Transfer', href: '/payments?method=bank_transfer' },
+          { label: l('All', 'அனைத்தும்', 'සියල්ල'),           href: '/payments' },
+          { label: statusLabels.approved, href: '/payments?status=approved' },
+          { label: statusLabels.pending,  href: '/payments?status=pending' },
+          { label: statusLabels.rejected, href: '/payments?status=rejected' },
+          { label: methodLabels.cash,     href: '/payments?method=cash' },
+          { label: methodLabels.bank_transfer, href: '/payments?method=bank_transfer' },
         ].map(f => (
           <Link key={f.href} href={f.href} style={filterChip}>{f.label}</Link>
         ))}
@@ -51,7 +63,16 @@ export default async function PaymentsPage({
         <table className="prm-table">
           <thead>
             <tr>
-              {['Date','Member','Fund','Amount','Method','Status','Receipt','Action'].map(h => (
+              {[
+                l('Date', 'திகதி', 'දිනය'),
+                l('Member', 'உறுப்பினர்', 'සාමාජිකයා'),
+                l('Fund', 'நிதி', 'අරමුදල'),
+                l('Amount', 'தொகை', 'මුදල'),
+                l('Method', 'முறை', 'ක්‍රමය'),
+                t('mem_status'),
+                l('Receipt', 'ரசீது', 'රිසිට්පත'),
+                l('Action', 'செயல்', 'ක්‍රියාව'),
+              ].map(h => (
                 <th key={h} className="prm-th">{h}</th>
               ))}
             </tr>
@@ -70,8 +91,8 @@ export default async function PaymentsPage({
                   </td>
                   <td style={td}>{fund?.name ?? '—'}</td>
                   <td style={{ ...td, fontWeight: 700 }}>{formatLKR(p.amount)}</td>
-                  <td style={td}><MethodBadge method={p.method} /></td>
-                  <td style={td}><StatusBadge status={p.status} /></td>
+                  <td style={td}><MethodBadge method={p.method} label={methodLabels[p.method] ?? p.method} /></td>
+                  <td style={td}><StatusBadge status={p.status} label={statusLabels[p.status] ?? p.status} /></td>
                   <td style={td}>
                     {receipt ? (
                       <Link href={`/payments/receipt/${p.receipt_id}`} style={{ color: 'var(--color-primary-green)', fontSize: 12, fontWeight: 600 }}>
@@ -82,7 +103,7 @@ export default async function PaymentsPage({
                   <td style={td}>
                     {p.status === 'pending' && (
                       <Link href={`/slips/${p.id}`} style={{ fontSize: 12, background: 'var(--color-warning)', color: 'white', padding: '4px 10px', borderRadius: 6, textDecoration: 'none', fontWeight: 600 }}>
-                        Review
+                        {l('Review', 'மதிப்பாய்வு', 'සමාලෝචනය')}
                       </Link>
                     )}
                   </td>
@@ -90,7 +111,7 @@ export default async function PaymentsPage({
               )
             })}
             {!payments?.length && (
-              <tr><td colSpan={8} style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-secondary)' }}>No payments found.</td></tr>
+              <tr><td colSpan={8} style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-secondary)' }}>{l('No payments found.', 'கொடுப்பனவுகள் எதுவும் இல்லை.', 'ගෙවීම් කිසිවක් හමු නොවීය.')}</td></tr>
             )}
           </tbody>
         </table>
@@ -103,7 +124,7 @@ const td: React.CSSProperties = { padding: '12px 16px' }
 const actionBtn: React.CSSProperties = { background: 'var(--color-primary-green)', color: 'white', padding: '10px 20px', borderRadius: 8, textDecoration: 'none', fontSize: 14, fontWeight: 600 }
 const filterChip: React.CSSProperties = { padding: '6px 14px', borderRadius: 8, fontSize: 13, fontWeight: 500, background: 'white', border: '1px solid var(--color-neutral-light)', textDecoration: 'none', color: 'var(--color-text-primary)' }
 
-function MethodBadge({ method }: { method: string }) {
+function MethodBadge({ method, label }: { method: string; label?: string }) {
   const map: Record<string, { bg: string; text: string; label: string }> = {
     cash:          { bg: '#dcfce7', text: '#166534', label: 'Cash' },
     bank_transfer: { bg: '#e0f2fe', text: '#0369a1', label: 'Bank' },
@@ -111,10 +132,10 @@ function MethodBadge({ method }: { method: string }) {
     other:         { bg: '#f3f4f6', text: '#6b7280', label: 'Other' },
   }
   const c = map[method] ?? map.other!
-  return <span style={{ background: c.bg, color: c.text, padding: '2px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600 }}>{c.label}</span>
+  return <span style={{ background: c.bg, color: c.text, padding: '2px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600 }}>{label ?? c.label}</span>
 }
 
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({ status, label }: { status: string; label?: string }) {
   const map: Record<string, { bg: string; text: string }> = {
     approved: { bg: '#dcfce7', text: '#166534' },
     pending:  { bg: '#fef3c7', text: '#92400e' },
@@ -122,5 +143,5 @@ function StatusBadge({ status }: { status: string }) {
     voided:   { bg: '#f3f4f6', text: '#6b7280' },
   }
   const c = map[status] ?? { bg: '#f3f4f6', text: '#374151' }
-  return <span style={{ background: c.bg, color: c.text, padding: '2px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600 }}>{status}</span>
+  return <span style={{ background: c.bg, color: c.text, padding: '2px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600 }}>{label ?? status}</span>
 }

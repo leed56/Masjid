@@ -19,11 +19,20 @@ export default async function CollectionsPage({
   searchParams,
 }: { searchParams: { masjid_id?: string; type?: string } }) {
   const supabase = await createClient()
-  const [{ data: masjids }, activeMid, { t }] = await Promise.all([
+  const [{ data: masjids }, activeMid, { t, l }] = await Promise.all([
     getMyMasjids('id, name'),
     getActiveMasjidId(),
     getServerT(),
   ])
+  const types = [
+    { value: 'jumma',         label: l('Jumma Collection', 'ஜும்மா வசூல்', 'ජුම්මා එකතු කිරීම'), icon: '🕌', color: '#0F5E6B' },
+    { value: 'zakat',         label: l('Zakat', 'ஸகாத்', 'සකාත්'), icon: '💰', color: '#1A7A4A' },
+    { value: 'sadaqa',        label: l('Sadaqa', 'ஸதகா', 'සදකා'), icon: '🤲', color: '#7c3aed' },
+    { value: 'ramadan_staff', label: l('Ramadan Staff Fund', 'ரமழான் ஊழியர் நிதி', 'රමළාන් කාර්ය මණ්ඩල අරමුදල'), icon: '🌙', color: '#b45309' },
+    { value: 'udhiya',        label: l('Udhiya / Qurbani', 'குர்பானி', 'කුර්බානි'), icon: '🐑', color: '#be123c' },
+    { value: 'general',       label: l('General Collection', 'பொது வசூல்', 'සාමාන්‍ය එකතු කිරීම'), icon: '📥', color: '#6b7280' },
+  ]
+  const typeMap = Object.fromEntries(types.map(x => [x.value, x]))
   const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
   const typeFilter = searchParams.type ?? 'all'
 
@@ -76,10 +85,10 @@ export default async function CollectionsPage({
 
       {/* Stat cards per type */}
       <div className="card-grid" style={{ marginBottom: 24 }}>
-        {TYPES.map(t => (
-          <div key={t.value} className="dash-kpi" style={{ borderLeft: `4px solid ${t.color}` }}>
-            <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', fontWeight: 600 }}>{t.icon} {t.label}</div>
-            <div style={{ fontSize: 19, fontWeight: 800, color: t.color, marginTop: 6, letterSpacing: '-0.3px' }}>{formatLKR(totals[t.value] ?? 0)}</div>
+        {types.map(tp => (
+          <div key={tp.value} className="dash-kpi" style={{ borderLeft: `4px solid ${tp.color}` }}>
+            <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', fontWeight: 600 }}>{tp.icon} {tp.label}</div>
+            <div style={{ fontSize: 19, fontWeight: 800, color: tp.color, marginTop: 6, letterSpacing: '-0.3px' }}>{formatLKR(totals[tp.value] ?? 0)}</div>
           </div>
         ))}
       </div>
@@ -89,9 +98,9 @@ export default async function CollectionsPage({
         <div>
           {/* Filter chips */}
           <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
-            <a href={`/collections?masjid_id=${masjidId}`} style={chip(typeFilter === 'all')}>All</a>
-            {TYPES.map(t => (
-              <a key={t.value} href={`/collections?masjid_id=${masjidId}&type=${t.value}`} style={chip(typeFilter === t.value)}>{t.icon} {t.label}</a>
+            <a href={`/collections?masjid_id=${masjidId}`} style={chip(typeFilter === 'all')}>{l('All', 'அனைத்தும்', 'සියල්ල')}</a>
+            {types.map(tp => (
+              <a key={tp.value} href={`/collections?masjid_id=${masjidId}&type=${tp.value}`} style={chip(typeFilter === tp.value)}>{tp.icon} {tp.label}</a>
             ))}
           </div>
 
@@ -99,22 +108,22 @@ export default async function CollectionsPage({
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
                 <tr style={{ background: 'var(--color-neutral-light)' }}>
-                  {['Date', 'Type', 'Title / Donor', 'Amount', ''].map(h => (
+                  {[l('Date', 'திகதி', 'දිනය'), t('tbl_type'), l('Title / Donor', 'தலைப்பு / நன்கொடையாளர்', 'මාතෘකාව / පරිත්‍යාගශීලී'), l('Amount', 'தொகை', 'මුදල'), ''].map(h => (
                     <th key={h} style={{ textAlign: 'left', padding: '9px 14px', fontWeight: 600, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {(rows ?? []).length === 0 && (
-                  <tr><td colSpan={5} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>No collections recorded yet.</td></tr>
+                  <tr><td colSpan={5} style={{ textAlign: 'center', padding: 32, color: 'var(--color-text-secondary)' }}>{l('No collections recorded yet.', 'வசூல்கள் எதுவும் பதிவு செய்யப்படவில்லை.', 'තවම එකතු කිරීම් සටහන් කර නොමැත.')}</td></tr>
                 )}
                 {(rows ?? []).map(r => {
-                  const t = TYPE_MAP[r.type]
+                  const tp = typeMap[r.type]
                   return (
                     <tr key={r.id} style={{ borderBottom: '1px solid var(--color-neutral-light)' }}>
                       <td style={{ padding: '9px 14px', whiteSpace: 'nowrap' }}>{formatDate(r.collected_date)}</td>
                       <td style={{ padding: '9px 14px', whiteSpace: 'nowrap' }}>
-                        <span style={{ background: '#f3f4f6', padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700 }}>{t?.icon} {t?.label ?? r.type}</span>
+                        <span style={{ background: '#f3f4f6', padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700 }}>{tp?.icon} {tp?.label ?? r.type}</span>
                       </td>
                       <td style={{ padding: '9px 14px' }}>
                         {r.title || '—'}
@@ -123,7 +132,7 @@ export default async function CollectionsPage({
                       <td style={{ padding: '9px 14px', fontWeight: 700, color: 'var(--color-primary-green)', whiteSpace: 'nowrap' }}>{formatLKR(r.amount)}</td>
                       <td style={{ padding: '9px 14px' }}>
                         <form action={deleteCollection.bind(null, r.id)}>
-                          <button type="submit" style={{ fontSize: 11, background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: 6, padding: '3px 9px', cursor: 'pointer', fontWeight: 600 }}>Delete</button>
+                          <button type="submit" style={{ fontSize: 11, background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: 6, padding: '3px 9px', cursor: 'pointer', fontWeight: 600 }}>{t('btn_delete')}</button>
                         </form>
                       </td>
                     </tr>
@@ -136,31 +145,28 @@ export default async function CollectionsPage({
 
         {/* Right: add form */}
         <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
-          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>Record Collection</div>
+          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-deep-teal)', marginBottom: 14 }}>{l('Record Collection', 'வசூல் பதிவு செய்', 'එකතු කිරීම සටහන් කරන්න')}</div>
           <form action={createCollection} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <input type="hidden" name="masjid_id" value={masjidId} />
-            <Field label="Type *">
+            <Field label={`${t('tbl_type')} *`}>
               <select name="type" required style={inp} defaultValue={typeFilter !== 'all' ? typeFilter : 'jumma'}>
-                {TYPES.map(t => <option key={t.value} value={t.value}>{t.icon} {t.label}</option>)}
+                {types.map(tp => <option key={tp.value} value={tp.value}>{tp.icon} {tp.label}</option>)}
               </select>
             </Field>
-            <Field label="Date *"><input name="collected_date" type="date" required style={inp} defaultValue={today} /></Field>
-            <Field label="Amount (LKR) *"><input name="amount" type="number" min={0} step="any" required style={inp} /></Field>
-            <Field label="Post to Fund">
+            <Field label={`${l('Date', 'திகதி', 'දිනය')} *`}><input name="collected_date" type="date" required style={inp} defaultValue={today} /></Field>
+            <Field label={`${l('Amount (LKR)', 'தொகை (LKR)', 'මුදල (LKR)')} *`}><input name="amount" type="number" min={0} step="any" required style={inp} /></Field>
+            <Field label={l('Post to Fund', 'நிதியில் சேர்', 'අරමුදලට බැර කරන්න')}>
               <select name="fund_id" style={inp}>
-                <option value="">— don't post —</option>
+                <option value="">— {l("don't post", 'சேர்க்க வேண்டாம்', 'බැර නොකරන්න')} —</option>
                 {masjidFunds.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
             </Field>
-            <Field label="Title / Purpose"><input name="title" style={inp} placeholder="e.g. Friday box collection" /></Field>
-            <Field label="Donor Name"><input name="donor_name" style={inp} placeholder="optional" /></Field>
-            <Field label="Donor Phone"><input name="donor_phone" type="tel" style={inp} /></Field>
-            <Field label="Reference No"><input name="reference_no" style={inp} /></Field>
-            <Field label="Notes"><textarea name="notes" rows={2} style={{ ...inp, resize: 'vertical' }} /></Field>
-            {masjidFunds.length === 0 && (
-              <div style={{ fontSize: 11, color: 'var(--color-warning)' }}>No funds yet — create funds in the Funds page to post collections into a balance.</div>
-            )}
-            <button type="submit" style={submitBtn}>Save Collection</button>
+            <Field label={l('Title / Purpose', 'தலைப்பு / நோக்கம்', 'මාතෘකාව / අරමුණ')}><input name="title" style={inp} placeholder={l('e.g. Friday box collection', 'உ.ம்: ஜும்மா உண்டியல் வசூல்', 'උදා: සිකුරාදා පෙට්ටි එකතු කිරීම')} /></Field>
+            <Field label={l('Donor Name', 'நன்கொடையாளர் பெயர்', 'පරිත්‍යාගශීලී නම')}><input name="donor_name" style={inp} /></Field>
+            <Field label={l('Donor Phone', 'தொலைபேசி', 'දුරකථන අංකය')}><input name="donor_phone" type="tel" style={inp} /></Field>
+            <Field label={l('Reference No', 'குறிப்பு எண்', 'යොමු අංකය')}><input name="reference_no" style={inp} /></Field>
+            <Field label={l('Notes', 'குறிப்புகள்', 'සටහන්')}><textarea name="notes" rows={2} style={{ ...inp, resize: 'vertical' }} /></Field>
+            <button type="submit" style={submitBtn}>{t('btn_save')}</button>
           </form>
         </div>
       </div>
