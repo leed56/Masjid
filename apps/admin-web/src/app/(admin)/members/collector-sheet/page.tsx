@@ -23,7 +23,7 @@ export default async function CollectorSheetPage({
   // Unpaid fees with member + area info
   let q = supabase
     .from('member_monthly_fees')
-    .select('id, amount_due, status, members(id, full_name, member_code, phone, house_no, building_name, landmark, floor_no, area_id, masjid_areas(name))')
+    .select('id, amount_due, amount_paid, status, members(id, full_name, member_code, phone, house_no, building_name, landmark, floor_no, area_id, masjid_areas(name))')
     .eq('masjid_id', masjidId)
     .eq('year', year).eq('month', month)
     .in('status', ['unpaid', 'overdue', 'partially_paid'])
@@ -48,7 +48,10 @@ export default async function CollectorSheetPage({
     return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi)
   })
 
-  const totalDue   = (fees ?? []).reduce((s, f) => s + f.amount_due, 0)
+  const filteredRows = sortedGroups.flatMap(([, g]) => g.rows ?? [])
+  const rowBalance = (r: { amount_due: number; amount_paid?: number | null }) =>
+    Math.max(0, Number(r.amount_due ?? 0) - Number(r.amount_paid ?? 0))
+  const totalDue   = filteredRows.reduce((s, f) => s + rowBalance(f), 0)
   const monthLabel = `${MONTH_NAMES[month - 1]} ${year}`
   const printDate  = now.toLocaleDateString('en-LK', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -102,7 +105,7 @@ export default async function CollectorSheetPage({
             <div style={{ fontSize: 12, color: '#666' }}>Printed: {printDate}</div>
           </div>
           <div style={{ display: 'flex', gap: 20, marginTop: 6, fontSize: 13 }}>
-            <span>Total Unpaid: <strong>{(fees ?? []).length} members</strong></span>
+            <span>Total Unpaid: <strong>{filteredRows.length} members</strong></span>
             <span>Total Due: <strong>{formatLKR(totalDue)}</strong></span>
             {areaFilter !== 'all' && <span>Area: <strong>{(areas ?? []).find(a => a.id === areaFilter)?.name}</strong></span>}
           </div>
@@ -118,7 +121,7 @@ export default async function CollectorSheetPage({
             {/* Area heading */}
             <div style={{ background: '#1a7a4a', color: 'white', padding: '6px 12px', borderRadius: '6px 6px 0 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontWeight: 700, fontSize: 13 }}>📍 {areaName}</span>
-              <span style={{ fontSize: 12 }}>{rows!.length} unpaid · {formatLKR(rows!.reduce((s, r) => s + r.amount_due, 0))}</span>
+              <span style={{ fontSize: 12 }}>{rows!.length} unpaid · {formatLKR(rows!.reduce((s, r) => s + rowBalance(r), 0))}</span>
             </div>
             <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #e5e7eb', borderTop: 'none' }}>
               <thead>
@@ -147,7 +150,7 @@ export default async function CollectorSheetPage({
                         {locationParts.length ? locationParts.join(', ') : '—'}
                       </td>
                       <td style={{ ...td, fontSize: 12 }}>{m?.phone ?? '—'}</td>
-                      <td style={{ ...td, fontWeight: 700 }}>{formatLKR(f.amount_due)}</td>
+                      <td style={{ ...td, fontWeight: 700 }}>{formatLKR(rowBalance(f))}</td>
                       <td style={td}>
                         <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: f.status === 'overdue' ? '#fee2e2' : '#fef3c7', color: f.status === 'overdue' ? '#dc2626' : '#d97706' }}>
                           {f.status.toUpperCase()}
@@ -160,7 +163,7 @@ export default async function CollectorSheetPage({
                 {/* Area total row */}
                 <tr style={{ background: '#f0fdf4', borderTop: '2px solid #86efac' }}>
                   <td colSpan={4} style={{ ...td, fontWeight: 700, fontSize: 12 }}>Area Total</td>
-                  <td style={{ ...td, fontWeight: 800, color: '#1a7a4a' }}>{formatLKR(rows!.reduce((s, r) => s + r.amount_due, 0))}</td>
+                  <td style={{ ...td, fontWeight: 800, color: '#1a7a4a' }}>{formatLKR(rows!.reduce((s, r) => s + rowBalance(r), 0))}</td>
                   <td /><td />
                 </tr>
               </tbody>

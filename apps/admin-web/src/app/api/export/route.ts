@@ -1,5 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { getActiveMasjidId } from '@/lib/active-masjid'
 import { buildZip } from '@/lib/zip'
+import { getTodayColombo } from '@masjidhub/utils'
 import { NextResponse } from 'next/server'
 
 const MONTH_NAMES = ['January','February','March','April','May','June',
@@ -8,8 +11,9 @@ const MONTH_NAMES = ['January','February','March','April','May','June',
 function csvRow(values: (string | number | boolean | null | undefined)[]): string {
   return values.map(v => {
     if (v == null) return ''
-    const s = String(v)
-    return s.includes(',') || s.includes('"') || s.includes('\n')
+    let s = String(v)
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
+    return s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')
       ? `"${s.replace(/"/g, '""')}"`
       : s
   }).join(',')
@@ -21,23 +25,26 @@ function csv(headers: string[], rows: (string | number | boolean | null | undefi
 
 export async function GET() {
   const supabase = await createClient()
-
-  // Auth check
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { data: mu } = await supabase
-    .from('masjid_users')
-    .select('masjid_id, masjids(name)')
-    .maybeSingle()
+  const masjidId = await getActiveMasjidId()
+  if (!masjidId) return NextResponse.json({ error: 'No active masjid found' }, { status: 403 })
 
-  if (!mu?.masjid_id) return NextResponse.json({ error: 'No masjid found' }, { status: 403 })
+  const admin = createAdminClient()
+  const [{ data: link }, { data: superRow }, { data: masjid }] = await Promise.all([
+    admin.from('masjid_users').select('role').eq('masjid_id', masjidId).eq('user_id', user.id).eq('status', 'active').maybeSingle(),
+    admin.from('super_admins').select('id').eq('id', user.id).maybeSingle(),
+    admin.from('masjids').select('name').eq('id', masjidId).maybeSingle(),
+  ])
 
-  const masjidId   = mu.masjid_id
-  const masjidName = (mu.masjids as any)?.name ?? 'Masjid'
-  const exportDate = new Date().toISOString().slice(0, 10)
+  if (!superRow && (!link || !['masjid_admin', 'treasurer', 'secretary'].includes(link.role))) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
 
-  // Fetch all tables in parallel
+  const masjidName = masjid?.name ?? 'Masjid'
+  const exportDate = getTodayColombo()
+
   const [
     { data: members },
     { data: fees },
@@ -47,6 +54,10 @@ export async function GET() {
     { data: areas },
     { data: announcements },
     { data: salaries },
+    { data: collections },
+    { data: bills },
+    { data: inKind },
+    { data: board },
   ] = await Promise.all([
     supabase.from('members')
       .select('member_code, full_name, gender, status, phone, whatsapp, email, address, district, registered_date, monthly_fee_amount, fee_category, welfare_categories, house_no, building_name, floor_no, landmark, masjid_areas(name)')
@@ -54,7 +65,7 @@ export async function GET() {
       .order('member_code'),
 
     supabase.from('member_monthly_fees')
-      .select('year, month, status, amount_due, amount_paid, paid_date, members(member_code, full_name)')
+      .select('year, month, status, amount_due, amount_paid, due_date, members(member_code, full_name)')
       .eq('masjid_id', masjidId)
       .order('year', { ascending: false })
       .order('month', { ascending: false }),
@@ -70,7 +81,7 @@ export async function GET() {
       .order('name'),
 
     supabase.from('expenses')
-      .select('expense_date, category, amount, description, paid_to, fund_id, funds(name)')
+      .select('expense_date, category, amount, status, notes, paid_to, funds(name)')
       .eq('masjid_id', masjidId)
       .is('deleted_at', null)
       .order('expense_date', { ascending: false }),
@@ -81,17 +92,37 @@ export async function GET() {
       .order('sort_order'),
 
     supabase.from('announcements')
-      .select('title, type, content, created_at')
+      .select('title, category, body, status, created_at')
       .eq('masjid_id', masjidId)
       .order('created_at', { ascending: false }),
 
-    supabase.from('salaries')
-      .select('name, role, amount, payment_date, notes')
+    supabase.from('staff_salaries')
+      .select('year, month, basic_salary, allowance, advance_deduction, bonus, net_paid, paid, paid_date, method, notes, staff(full_name, role)')
       .eq('masjid_id', masjidId)
-      .order('payment_date', { ascending: false }),
+      .order('year', { ascending: false })
+      .order('month', { ascending: false }),
+
+    supabase.from('collections')
+      .select('collected_date, type, title, amount, donor_name, donor_phone, reference_no, notes, funds(name)')
+      .eq('masjid_id', masjidId)
+      .order('collected_date', { ascending: false }),
+
+    supabase.from('bills')
+      .select('utility_type, provider, account_no, billing_period, amount, due_date, paid, paid_date, notes, funds(name)')
+      .eq('masjid_id', masjidId)
+      .order('due_date', { ascending: false }),
+
+    supabase.from('in_kind_donations')
+      .select('received_date, category, item_name, quantity, unit, estimated_value, donor_name, condition, status, notes')
+      .eq('masjid_id', masjidId)
+      .order('received_date', { ascending: false }),
+
+    supabase.from('board_members')
+      .select('full_name, position, phone, email, term_start, term_end, status')
+      .eq('masjid_id', masjidId)
+      .order('full_name'),
   ])
 
-  // Build CSVs
   const membersCsv = csv(
     ['member_code','full_name','gender','status','phone','whatsapp','email',
      'area','house_no','building_name','floor_no','landmark','address','district',
@@ -108,13 +139,13 @@ export async function GET() {
   )
 
   const feesCsv = csv(
-    ['member_code','full_name','year','month','month_name','status','amount_due','amount_paid','paid_date'],
+    ['member_code','full_name','year','month','month_name','status','amount_due','amount_paid','due_date'],
     (fees ?? []).map(f => {
       const m = f.members as any
       return [
         m?.member_code, m?.full_name,
         f.year, f.month, MONTH_NAMES[f.month - 1],
-        f.status, f.amount_due, f.amount_paid, f.paid_date,
+        f.status, f.amount_due, f.amount_paid, f.due_date,
       ]
     })
   )
@@ -134,10 +165,10 @@ export async function GET() {
   )
 
   const expensesCsv = csv(
-    ['expense_date','category','amount','fund','description','paid_to'],
+    ['expense_date','category','amount','status','fund','notes','paid_to'],
     (expenses ?? []).map(e => {
       const f = e.funds as any
-      return [e.expense_date, e.category, e.amount, f?.name, e.description, e.paid_to]
+      return [e.expense_date, e.category, e.amount, e.status, f?.name, e.notes, e.paid_to]
     })
   )
 
@@ -147,49 +178,58 @@ export async function GET() {
   )
 
   const announcementsCsv = csv(
-    ['title','type','created_at','content'],
-    (announcements ?? []).map(a => [a.title, a.type, a.created_at, a.content])
+    ['title','category','status','created_at','body'],
+    (announcements ?? []).map(a => [a.title, a.category, a.status, a.created_at, a.body])
   )
 
   const salariesCsv = csv(
-    ['payment_date','name','role','amount','notes'],
-    (salaries ?? []).map(s => [s.payment_date, s.name, s.role, s.amount, s.notes])
+    ['year','month','staff_name','role','basic_salary','allowance','advance_deduction','bonus','net_paid','paid','paid_date','method','notes'],
+    (salaries ?? []).map(s => {
+      const st = s.staff as any
+      return [s.year, s.month, st?.full_name, st?.role, s.basic_salary, s.allowance, s.advance_deduction, s.bonus, s.net_paid, s.paid, s.paid_date, s.method, s.notes]
+    })
   )
 
-  const readme = `MasjidHub LK — Data Export
-Masjid: ${masjidName}
-Export Date: ${exportDate}
+  const collectionsCsv = csv(
+    ['collected_date','type','title','amount','fund','donor_name','donor_phone','reference_no','notes'],
+    (collections ?? []).map(c => [c.collected_date, c.type, c.title, c.amount, (c.funds as any)?.name, c.donor_name, c.donor_phone, c.reference_no, c.notes])
+  )
 
-Files included:
-  members.csv          — All member records with welfare categories and location
-  monthly_fees.csv     — Complete fee history (year/month/status/amounts)
-  payments.csv         — All payment transactions
-  funds.csv            — Fund accounts and current balances
-  expenses.csv         — Expense records
-  areas.csv            — Masjid areas / zones
-  announcements.csv    — Announcements
-  salaries.csv         — Salary payments
+  const billsCsv = csv(
+    ['utility_type','provider','account_no','billing_period','amount','due_date','paid','paid_date','fund','notes'],
+    (bills ?? []).map(b => [b.utility_type, b.provider, b.account_no, b.billing_period, b.amount, b.due_date, b.paid, b.paid_date, (b.funds as any)?.name, b.notes])
+  )
 
-Notes:
-  - welfare_categories column uses semicolon-separated values
-  - All amounts are in Sri Lankan Rupees (LKR)
-  - Dates are in ISO 8601 format (YYYY-MM-DD)
-  - This export contains confidential member data — handle accordingly
-`
+  const inKindCsv = csv(
+    ['received_date','category','item_name','quantity','unit','estimated_value','donor_name','condition','status','notes'],
+    (inKind ?? []).map(i => [i.received_date, i.category, i.item_name, i.quantity, i.unit, i.estimated_value, i.donor_name, i.condition, i.status, i.notes])
+  )
+
+  const boardCsv = csv(
+    ['full_name','position','phone','email','term_start','term_end','status'],
+    (board ?? []).map(b => [b.full_name, b.position, b.phone, b.email, b.term_start, b.term_end, b.status])
+  )
+
+  const readme = `MasjidHub LK — Full Data Backup\r\nMasjid: ${masjidName}\r\nExport Date: ${exportDate}\r\n`
 
   const zip = buildZip([
-    { name: 'README.txt',          content: readme            },
-    { name: 'members.csv',         content: membersCsv        },
-    { name: 'monthly_fees.csv',    content: feesCsv           },
-    { name: 'payments.csv',        content: paymentsCsv       },
-    { name: 'funds.csv',           content: fundsCsv          },
-    { name: 'expenses.csv',        content: expensesCsv       },
-    { name: 'areas.csv',           content: areasCsv          },
-    { name: 'announcements.csv',   content: announcementsCsv  },
-    { name: 'salaries.csv',        content: salariesCsv       },
+    { name: 'README.txt',           content: readme            },
+    { name: 'members.csv',          content: membersCsv        },
+    { name: 'monthly_fees.csv',     content: feesCsv           },
+    { name: 'payments.csv',         content: paymentsCsv       },
+    { name: 'funds.csv',            content: fundsCsv          },
+    { name: 'expenses.csv',         content: expensesCsv       },
+    { name: 'collections.csv',      content: collectionsCsv    },
+    { name: 'bills.csv',            content: billsCsv          },
+    { name: 'in_kind_donations.csv',content: inKindCsv         },
+    { name: 'board_members.csv',    content: boardCsv          },
+    { name: 'areas.csv',            content: areasCsv          },
+    { name: 'announcements.csv',    content: announcementsCsv  },
+    { name: 'salaries.csv',         content: salariesCsv       },
   ])
 
-  const filename = `masjidhub-export-${masjidName.replace(/\s+/g, '-').toLowerCase()}-${exportDate}.zip`
+  const safeSlug = masjidName.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'masjid'
+  const filename = `masjidhub-export-${safeSlug}-${exportDate}.zip`
 
   return new NextResponse(zip, {
     headers: {

@@ -39,7 +39,7 @@ export default async function DashboardPage() {
     supabase.from('funds').select('name, current_balance, is_restricted').eq('masjid_id', mid).eq('status', 'active').order('current_balance', { ascending: false }),
     supabase.from('payments').select('amount, payment_date, members(full_name)').eq('masjid_id', mid).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
     supabase.from('expenses').select('amount, category, expense_date').eq('masjid_id', mid).is('deleted_at', null).order('created_at', { ascending: false }).limit(5),
-    supabase.from('announcements').select('title, type, created_at').eq('masjid_id', mid).order('created_at', { ascending: false }).limit(4),
+    supabase.from('announcements').select('title, category, priority, created_at').eq('masjid_id', mid).order('created_at', { ascending: false }).limit(4),
     supabase.from('members').select('welfare_categories').eq('masjid_id', mid).eq('status', 'active').not('welfare_categories', 'eq', '{}'),
     admin.from('masjids').select('name, logo_url, profile_complete, subscriptions(plan, status, expires_at)').eq('id', mid).maybeSingle(),
     supabase.from('collections').select('amount').eq('masjid_id', mid).gte('collected_date', monthStart).lt('collected_date', nextMonth),
@@ -96,7 +96,11 @@ export default async function DashboardPage() {
       funds={funds ?? []}
       recentPayments={(recentPayments ?? []) as any}
       recentExpenses={recentExpenses ?? []}
-      recentAnnouncements={recentAnnouncements ?? []}
+      recentAnnouncements={(recentAnnouncements ?? []).map((a: any) => ({
+        title: a.title,
+        type: a.priority === 'urgent' ? 'urgent' : (a.category ?? 'general'),
+        created_at: a.created_at,
+      }))}
       welfareCounts={welfareCounts}
       masjid={masjid}
       subPlan={sub?.plan ?? 'free'}

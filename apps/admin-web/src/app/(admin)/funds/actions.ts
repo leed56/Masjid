@@ -9,18 +9,25 @@ export async function createFund(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
+  const opening = Number(formData.get('opening_balance') ?? 0)
+  if (!Number.isFinite(opening) || opening < 0) {
+    throw new Error('Opening balance cannot be negative')
+  }
+
+  const rounded = Math.round(opening * 100) / 100
   const { error } = await supabase.from('funds').insert({
-    masjid_id:       formData.get('masjid_id') as string,
-    name:            formData.get('name') as string,
+    masjid_id:       (formData.get('masjid_id') as string)?.trim(),
+    name:            (formData.get('name') as string)?.trim(),
     type:            formData.get('type') as string,
-    opening_balance: Number(formData.get('opening_balance') ?? 0),
-    current_balance: Number(formData.get('opening_balance') ?? 0),
-    visibility:      formData.get('visibility') as string,
+    opening_balance: rounded,
+    current_balance: rounded,
+    visibility:      (formData.get('visibility') as string) || 'private',
     is_restricted:   formData.get('is_restricted') === 'true',
   })
 
   if (error) throw new Error(error.message)
   revalidatePath('/funds')
+  revalidatePath('/dashboard')
 }
 
 export async function transferFunds(formData: FormData) {
@@ -28,36 +35,25 @@ export async function transferFunds(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const from_fund_id = formData.get('from_fund_id') as string
-  const to_fund_id   = formData.get('to_fund_id') as string
+  const from_fund_id = (formData.get('from_fund_id') as string)?.trim()
+  const to_fund_id   = (formData.get('to_fund_id') as string)?.trim()
   const amount       = Number(formData.get('amount'))
-  const notes        = formData.get('notes') as string
-  const masjid_id    = formData.get('masjid_id') as string
+  const notes        = (formData.get('notes') as string) || null
+  const masjid_id    = (formData.get('masjid_id') as string)?.trim()
 
-  if (from_fund_id === to_fund_id) throw new Error('Cannot transfer to the same fund')
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error('Transfer amount must be greater than zero')
+  }
 
-  const { data: fromFund } = await supabase.from('funds').select('current_balance').eq('id', from_fund_id).single()
-  if (!fromFund || fromFund.current_balance < amount) throw new Error('Insufficient fund balance')
-
-  const [{ error: e1 }, { error: e2 }] = await Promise.all([
-    supabase.from('funds').update({ current_balance: fromFund.current_balance - amount }).eq('id', from_fund_id),
-    supabase.from('funds').select('current_balance').eq('id', to_fund_id).single().then(async ({ data }) => {
-      if (!data) return { error: new Error('Target fund not found') }
-      return supabase.from('funds').update({ current_balance: (data.current_balance ?? 0) + amount }).eq('id', to_fund_id)
-    }),
-  ])
-
-  if (e1 || e2) throw new Error('Transfer failed')
-
-  await supabase.from('audit_logs').insert({
-    masjid_id,
-    actor_user_id: user.id,
-    action:        'fund_transfer',
-    entity_type:   'funds',
-    entity_id:     from_fund_id,
-    before_data:   { from: from_fund_id, to: to_fund_id, amount },
-    after_data:    { notes },
+  const { error } = await supabase.rpc('rpc_transfer_funds', {
+    p_masjid_id:    masjid_id,
+    p_from_fund_id: from_fund_id,
+    p_to_fund_id:   to_fund_id,
+    p_amount:       amount,
+    p_notes:        notes,
   })
+  if (error) throw new Error(error.message)
 
   revalidatePath('/funds')
+  revalidatePath('/dashboard')
 }

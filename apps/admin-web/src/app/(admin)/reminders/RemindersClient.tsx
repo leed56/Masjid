@@ -59,10 +59,10 @@ export function RemindersClient({ fees, year, month, monthLabel, masjidName }: P
 
   function getMsg(f: FeeRow) {
     if (customMsg.trim()) return customMsg
-      .replace('{name}',    f.members?.full_name ?? '')
-      .replace('{amount}',  formatLKR(f.amount_due - f.amount_paid))
-      .replace('{month}',   monthLabel)
-      .replace('{masjid}',  masjidName)
+      .replaceAll('{name}',    f.members?.full_name ?? '')
+      .replaceAll('{amount}',  formatLKR(f.amount_due - f.amount_paid))
+      .replaceAll('{month}',   monthLabel)
+      .replaceAll('{masjid}',  masjidName)
     return buildMessage(f.members?.full_name ?? '', f.amount_due - f.amount_paid, monthLabel, masjidName)
   }
 
@@ -119,7 +119,7 @@ export function RemindersClient({ fees, year, month, monthLabel, masjidName }: P
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
         <StatChip label="Unpaid members" value={fees.length}                   color="#dc2626" />
         <StatChip label="With WhatsApp"  value={withContact.length}             color="#16a34a" />
-        <StatChip label="Reminded"       value={alreadySent.length + sentSet.size} color="#d97706" />
+        <StatChip label="Reminded"       value={alreadySent.length}             color="#d97706" />
         <StatChip label="Still pending"  value={notYetSent.length}              color="#6b7280" />
       </div>
 

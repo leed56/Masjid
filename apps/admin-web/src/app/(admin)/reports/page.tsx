@@ -1,7 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
+import { getActiveMasjidId } from '@/lib/active-masjid'
 import Link from 'next/link'
-import { formatLKR, formatDate } from '@masjidhub/utils'
+import { formatLKR, formatDate, getCurrentYearMonth, getMonthDateRange } from '@masjidhub/utils'
 import { MONTH_NAMES } from '@masjidhub/config'
 
 export default async function ReportsPage({
@@ -10,13 +11,17 @@ export default async function ReportsPage({
   searchParams: { report?: string; year?: string; month?: string; masjid_id?: string }
 }) {
   const supabase    = await createClient()
-  const now         = new Date()
+  const current     = getCurrentYearMonth()
   const report      = searchParams.report  ?? 'collection'
-  const year        = Number(searchParams.year  ?? now.getFullYear())
-  const month       = Number(searchParams.month ?? now.getMonth() + 1)
+  const year        = Number(searchParams.year  ?? current.year)
+  const month       = Math.min(12, Math.max(1, Number(searchParams.month ?? current.month)))
+  const { start, end } = getMonthDateRange(year, month)
 
-  const { data: masjids } = await getMyMasjids('id, name')
-  const masjidId = searchParams.masjid_id ?? masjids?.[0]?.id ?? ''
+  const [{ data: masjids }, activeMid] = await Promise.all([
+    getMyMasjids('id, name'),
+    getActiveMasjidId(),
+  ])
+  const masjidId = searchParams.masjid_id ?? activeMid ?? masjids?.[0]?.id ?? ''
 
   // ── data per report type ──────────────────────────────────────────────────
   let collectionRows: any[]   = []
@@ -29,16 +34,16 @@ export default async function ReportsPage({
   if (report === 'collection' && masjidId) {
     const { data } = await supabase
       .from('payments')
-      .select('id, amount, method, payment_date, status, members(full_name, member_id_number)')
+      .select('id, amount, method, payment_date, status, members(full_name, member_code)')
       .eq('masjid_id', masjidId)
       .eq('status', 'approved')
-      .gte('payment_date', `${year}-${String(month).padStart(2, '0')}-01`)
-      .lte('payment_date', `${year}-${String(month).padStart(2, '0')}-31`)
+      .gte('payment_date', start)
+      .lte('payment_date', end)
       .order('payment_date', { ascending: false })
     collectionRows = data ?? []
     const total = collectionRows.reduce((s, r) => s + r.amount, 0)
     summaryCards = [
-      { label: 'Total Collected', value: formatLKR(total),           color: 'var(--color-primary-green)' },
+      { label: 'Total Collected', value: formatLKR(total),              color: 'var(--color-primary-green)' },
       { label: 'Payments',        value: String(collectionRows.length), color: 'var(--color-deep-teal)' },
     ]
   }
@@ -46,17 +51,16 @@ export default async function ReportsPage({
   if (report === 'unpaid' && masjidId) {
     const { data } = await supabase
       .from('member_monthly_fees')
-      .select('year, month, amount_due, status, members(full_name, member_id_number, phone)')
+      .select('year, month, amount_due, amount_paid, status, members(full_name, member_code, phone)')
       .eq('masjid_id', masjidId)
-      .in('status', ['unpaid', 'overdue'])
+      .in('status', ['unpaid', 'partially_paid', 'overdue'])
       .eq('year', year)
       .eq('month', month)
-      .order('members(full_name)')
     unpaidRows = data ?? []
-    const totalDue = unpaidRows.reduce((s, r) => s + r.amount_due, 0)
+    const totalDue = unpaidRows.reduce((s, r) => s + Math.max(0, Number(r.amount_due ?? 0) - Number(r.amount_paid ?? 0)), 0)
     summaryCards = [
       { label: 'Unpaid Members', value: String(unpaidRows.length), color: 'var(--color-danger)' },
-      { label: 'Total Due',      value: formatLKR(totalDue),       color: 'var(--color-warning)' },
+      { label: 'Balance Due',    value: formatLKR(totalDue),       color: 'var(--color-warning)' },
     ]
   }
 
@@ -67,10 +71,11 @@ export default async function ReportsPage({
       .eq('masjid_id', masjidId)
       .order('current_balance', { ascending: false })
     fundRows = data ?? []
-    const total = fundRows.filter(f => f.status === 'active').reduce((s, f) => s + f.current_balance, 0)
+    const activeFunds = fundRows.filter(f => f.status === 'active')
+    const total = activeFunds.reduce((s, f) => s + f.current_balance, 0)
     summaryCards = [
-      { label: 'Total Balance', value: formatLKR(total),          color: 'var(--color-primary-green)' },
-      { label: 'Active Funds',  value: String(fundRows.length),   color: 'var(--color-deep-teal)' },
+      { label: 'Total Balance', value: formatLKR(total),            color: 'var(--color-primary-green)' },
+      { label: 'Active Funds',  value: String(activeFunds.length),  color: 'var(--color-deep-teal)' },
     ]
   }
 
@@ -79,10 +84,10 @@ export default async function ReportsPage({
       .from('expenses')
       .select('amount, category, expense_date, paid_to, method, status, funds(name)')
       .eq('masjid_id', masjidId)
-      .eq('status', 'approved')
+      .in('status', ['approved', 'paid'])
       .is('deleted_at', null)
-      .gte('expense_date', `${year}-${String(month).padStart(2, '0')}-01`)
-      .lte('expense_date', `${year}-${String(month).padStart(2, '0')}-31`)
+      .gte('expense_date', start)
+      .lte('expense_date', end)
       .order('expense_date', { ascending: false })
     expenseRows = data ?? []
     const total = expenseRows.reduce((s, r) => s + r.amount, 0)
@@ -97,6 +102,7 @@ export default async function ReportsPage({
       .from('staff_salaries')
       .select('basic_salary, allowance, advance_deduction, bonus, net_paid, paid_date, staff(full_name, role)')
       .eq('masjid_id', masjidId)
+      .eq('paid', true)
       .eq('year', year)
       .eq('month', month)
       .order('paid_date', { ascending: false })
@@ -184,8 +190,8 @@ export default async function ReportsPage({
           title={`Payment Collection — ${monthLabel}`}
           headers={['Member', 'ID', 'Date', 'Method', 'Amount']}
           rows={collectionRows.map(r => {
-            const m = r.members as { full_name: string; member_id_number: string } | null
-            return [m?.full_name ?? '—', m?.member_id_number ?? '—', formatDate(r.payment_date), r.method, formatLKR(r.amount)]
+            const m = (Array.isArray(r.members) ? r.members[0] : r.members) as { full_name: string; member_code: string } | null
+            return [m?.full_name ?? '—', m?.member_code ?? '—', formatDate(r.payment_date), r.method, formatLKR(r.amount)]
           })}
         />
       )}
@@ -194,10 +200,11 @@ export default async function ReportsPage({
       {report === 'unpaid' && (
         <Table
           title={`Unpaid Members — ${monthLabel}`}
-          headers={['Member', 'ID', 'Phone', 'Amount Due', 'Status']}
+          headers={['Member', 'Member Code', 'Phone', 'Balance Due', 'Status']}
           rows={unpaidRows.map(r => {
-            const m = r.members as { full_name: string; member_id_number: string; phone: string } | null
-            return [m?.full_name ?? '—', m?.member_id_number ?? '—', m?.phone ?? '—', formatLKR(r.amount_due), r.status]
+            const m = (Array.isArray(r.members) ? r.members[0] : r.members) as { full_name: string; member_code: string; phone: string } | null
+            const bal = Math.max(0, Number(r.amount_due ?? 0) - Number(r.amount_paid ?? 0))
+            return [m?.full_name ?? '—', m?.member_code ?? '—', m?.phone ?? '—', formatLKR(bal), r.status]
           })}
         />
       )}

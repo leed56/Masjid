@@ -3,41 +3,38 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { getTodayColombo } from '@masjidhub/utils'
 
 export async function createCollection(formData: FormData) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const masjid_id = formData.get('masjid_id') as string
+  const masjid_id = (formData.get('masjid_id') as string)?.trim()
   const fund_id   = (formData.get('fund_id') as string) || null
   const amount    = Number(formData.get('amount') ?? 0)
 
-  const { error } = await supabase.from('collections').insert({
-    masjid_id,
-    fund_id,
-    type:           formData.get('type') as string,
-    title:          (formData.get('title') as string) || null,
-    amount,
-    collected_date: (formData.get('collected_date') as string) || new Date().toISOString().split('T')[0],
-    collected_by:   user.id,
-    donor_name:     (formData.get('donor_name') as string) || null,
-    donor_phone:    (formData.get('donor_phone') as string) || null,
-    reference_no:   (formData.get('reference_no') as string) || null,
-    notes:          (formData.get('notes') as string) || null,
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error('Collection amount must be greater than zero')
+  }
+
+  const { error } = await supabase.rpc('rpc_create_collection', {
+    p_masjid_id:      masjid_id,
+    p_fund_id:        fund_id,
+    p_type:           formData.get('type') as string,
+    p_title:          (formData.get('title') as string) || null,
+    p_amount:         amount,
+    p_collected_date: (formData.get('collected_date') as string) || getTodayColombo(),
+    p_donor_name:     (formData.get('donor_name') as string) || null,
+    p_donor_phone:    (formData.get('donor_phone') as string) || null,
+    p_reference_no:   (formData.get('reference_no') as string) || null,
+    p_notes:          (formData.get('notes') as string) || null,
   })
   if (error) throw new Error(error.message)
 
-  // Post the cash into the selected fund's balance
-  if (fund_id && amount > 0) {
-    const { data: fund } = await supabase.from('funds').select('current_balance').eq('id', fund_id).single()
-    if (fund) {
-      await supabase.from('funds').update({ current_balance: (fund.current_balance ?? 0) + amount }).eq('id', fund_id)
-    }
-  }
-
   revalidatePath('/collections')
   revalidatePath('/funds')
+  revalidatePath('/dashboard')
 }
 
 export async function deleteCollection(id: string) {
@@ -45,16 +42,10 @@ export async function deleteCollection(id: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  // Reverse the fund posting before deleting
-  const { data: row } = await supabase.from('collections').select('fund_id, amount').eq('id', id).single()
-  if (row?.fund_id && row.amount > 0) {
-    const { data: fund } = await supabase.from('funds').select('current_balance').eq('id', row.fund_id).single()
-    if (fund) {
-      await supabase.from('funds').update({ current_balance: (fund.current_balance ?? 0) - row.amount }).eq('id', row.fund_id)
-    }
-  }
+  const { error } = await supabase.rpc('rpc_delete_collection', { p_collection_id: id })
+  if (error) throw new Error(error.message)
 
-  await supabase.from('collections').delete().eq('id', id)
   revalidatePath('/collections')
   revalidatePath('/funds')
+  revalidatePath('/dashboard')
 }
