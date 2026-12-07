@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import { recordCashPayment } from '../actions'
 import { CollectForm } from '@/components/payments/CollectForm'
 
@@ -10,7 +11,7 @@ export default async function CollectPage({
   searchParams: { member_id?: string; year?: string; month?: string }
 }) {
   const supabase = await createClient()
-  const mid = await getActiveMasjidId()
+  const [{ l }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
 
   const [{ data: members }, { data: funds }, { data: allMasjids }] = await Promise.all([
     supabase.from('members').select('id, full_name, member_code, area, monthly_fee_amount, masjid_id').eq('status', 'active').eq('masjid_id', mid).order('full_name'),
@@ -35,7 +36,7 @@ export default async function CollectPage({
 
   return (
     <div style={{ maxWidth: 640 }}>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 24 }}>Record Cash Payment</h1>
+      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 24 }}>{l('Record Cash Payment', 'பண கொடுப்பனவு பதிவு', 'මුදල් ගෙවීමක් සටහන් කරන්න')}</h1>
       <CollectForm
         action={recordCashPayment}
         members={members ?? []}

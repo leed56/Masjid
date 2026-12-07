@@ -8,7 +8,7 @@ export default async function MembersPage({
   searchParams,
 }: { searchParams: { area?: string; welfare?: string } }) {
   const supabase      = await createClient()
-  const [{ t }, masjidId] = await Promise.all([getServerT(), getActiveMasjidId()])
+  const [{ lang, t }, masjidId] = await Promise.all([getServerT(), getActiveMasjidId()])
   const areaFilter    = searchParams.area    ?? 'all'
   const welfareFilter = searchParams.welfare ?? ''
 
@@ -92,7 +92,7 @@ export default async function MembersPage({
                 <Link key={cat.value}
                   href={`/members?welfare=${cat.value}${areaFilter !== 'all' ? `&area=${areaFilter}` : ''}`}
                   style={{ ...welfareTab, background: active ? cat.badge.text : cat.badge.bg, color: active ? 'white' : cat.badge.text, borderColor: cat.badge.text }}>
-                  {cat.icon} {cat.label}
+                  {cat.icon} {lang === 'ta' ? cat.labelTa : lang === 'si' ? cat.labelSi : cat.label}
                   <span style={{ background: active ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.1)', padding: '1px 6px', borderRadius: 999, fontSize: 11, fontWeight: 700, marginLeft: 4 }}>
                     {count}
                   </span>
@@ -185,7 +185,7 @@ export default async function MembersPage({
                           return (
                             <span key={c} title={cat.description}
                               style={{ background: cat.badge.bg, color: cat.badge.text, padding: '2px 7px', borderRadius: 999, fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' }}>
-                              {cat.icon} {cat.label}
+                              {cat.icon} {lang === 'ta' ? cat.labelTa : lang === 'si' ? cat.labelSi : cat.label}
                             </span>
                           )
                         })}

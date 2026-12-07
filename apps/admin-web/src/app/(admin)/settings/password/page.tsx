@@ -3,9 +3,11 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 
 export default function ChangePasswordPage() {
   const supabase = createClient()
+  const { t, l } = useLanguage()
   const [currentPw, setCurrentPw] = useState('')
   const [pw, setPw] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -52,10 +54,14 @@ export default function ChangePasswordPage() {
 
   return (
     <div style={{ maxWidth: 440 }}>
-      <Link href="/settings" style={{ color: 'var(--color-text-secondary)', fontSize: 13, textDecoration: 'none' }}>← Settings</Link>
-      <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 4px' }}>Change Password</h1>
+      <Link href="/settings" style={{ color: 'var(--color-text-secondary)', fontSize: 13, textDecoration: 'none' }}>← {t('nav_settings')}</Link>
+      <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 4px' }}>{l('Change Password', 'கடவுச்சொல் மாற்று', 'මුරපදය වෙනස් කරන්න')}</h1>
       <p style={{ color: 'var(--color-text-secondary)', fontSize: 14, marginBottom: 22 }}>
-        Set a new password for your account. You&apos;ll stay logged in on this device.
+        {l(
+          "Set a new password for your account. You'll stay logged in on this device.",
+          'உங்கள் கணக்கிற்கு புதிய கடவுச்சொல்லை அமைக்கவும். இந்த சாதனத்தில் நீங்கள் தொடர்ந்து உள்நுழைந்திருப்பீர்கள்.',
+          'ඔබගේ ගිණුම සඳහා නව මුරපදයක් සකසන්න. ඔබ මෙම උපාංගයේ දිගටම පිවිසී සිටිනු ඇත.'
+        )}
       </p>
 
       <div style={{ background: 'white', borderRadius: 12, padding: 24, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
@@ -71,20 +77,20 @@ export default function ChangePasswordPage() {
         )}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <Field label="Current Password">
+          <Field label={l('Current Password', 'தற்போதைய கடவுச்சொல்', 'වත්මන් මුරපදය')}>
             <input type={show ? 'text' : 'password'} value={currentPw} onChange={e => setCurrentPw(e.target.value)} required style={inp} />
           </Field>
-          <Field label="New Password">
-            <input type={show ? 'text' : 'password'} value={pw} onChange={e => setPw(e.target.value)} required minLength={8} style={inp} placeholder="min 8 characters" />
+          <Field label={l('New Password', 'புதிய கடவுச்சொல்', 'නව මුරපදය')}>
+            <input type={show ? 'text' : 'password'} value={pw} onChange={e => setPw(e.target.value)} required minLength={8} style={inp} placeholder={l('min 8 characters', 'குறைந்தது 8 எழுத்துக்கள்', 'අවම අක්ෂර 8')} />
           </Field>
-          <Field label="Confirm New Password">
+          <Field label={l('Confirm New Password', 'புதிய கடவுச்சொல்லை உறுதிப்படுத்து', 'නව මුරපදය තහවුරු කරන්න')}>
             <input type={show ? 'text' : 'password'} value={confirm} onChange={e => setConfirm(e.target.value)} required style={inp} />
           </Field>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--color-text-secondary)' }}>
-            <input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} /> Show passwords
+            <input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} /> {l('Show passwords', 'கடவுச்சொற்களைக் காட்டு', 'මුරපද පෙන්වන්න')}
           </label>
           <button type="submit" disabled={loading} style={{ background: 'var(--color-primary-green)', color: 'white', border: 'none', borderRadius: 8, padding: '11px', fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: loading ? 0.6 : 1 }}>
-            {loading ? 'Updating…' : 'Update Password'}
+            {loading ? t('gen_saving') : l('Update Password', 'கடவுச்சொல்லைப் புதுப்பி', 'මුරපදය යාවත්කාලීන කරන්න')}
           </button>
         </form>
       </div>

@@ -1,12 +1,13 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import { createMember } from '../actions'
 import { MemberForm } from '@/components/members/MemberForm'
 
 export default async function AddMemberPage() {
   const supabase = await createClient()
-  const masjidId = await getActiveMasjidId()
+  const [{ t }, masjidId] = await Promise.all([getServerT(), getActiveMasjidId()])
 
   const [{ data: masjids }, { data: families }, { data: areas }, { data: codes }] = await Promise.all([
     getMyMasjids('id, name, default_monthly_fee'),
@@ -24,7 +25,7 @@ export default async function AddMemberPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 24 }}>Add Member</h1>
+      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 24 }}>{t('mem_add_member')}</h1>
       <MemberForm
         action={createMember}
         masjids={masjids ?? []}

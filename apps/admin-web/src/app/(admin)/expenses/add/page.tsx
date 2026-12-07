@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getMyMasjids } from '@/lib/masjid-scope'
 import { getActiveMasjidId } from '@/lib/active-masjid'
+import { getServerT } from '@/lib/i18n/server'
 import Link from 'next/link'
 import { createExpense } from '../actions'
 
@@ -31,7 +32,7 @@ const CATEGORIES = [
 
 export default async function AddExpensePage() {
   const supabase = await createClient()
-  const mid = await getActiveMasjidId()
+  const [{ t, l }, mid] = await Promise.all([getServerT(), getActiveMasjidId()])
   const [{ data: funds }, { data: allMasjids }] = await Promise.all([
     supabase.from('funds').select('id, name, type, masjid_id').eq('status', 'active').eq('masjid_id', mid),
     getMyMasjids('id, name'),
@@ -40,65 +41,65 @@ export default async function AddExpensePage() {
 
   return (
     <div style={{ maxWidth: 640 }}>
-      <Link href="/expenses" style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>← Expenses</Link>
-      <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 24px' }}>Add Expense</h1>
+      <Link href="/expenses" style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>← {t('nav_expenses')}</Link>
+      <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 24px' }}>{l('Add Expense', 'செலவு சேர்', 'වියදමක් එක් කරන්න')}</h1>
 
       <form action={createExpense} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <Card title="Expense Details">
+        <Card title={l('Expense Details', 'செலவு விவரங்கள்', 'වියදම් විස්තර')}>
           <div style={grid2}>
-            <Field label="Masjid *">
+            <Field label={`${l('Masjid', 'மஸ்ஜித்', 'මස්ජිදය')} *`}>
               <input type="hidden" name="masjid_id" value={mid} />
               <div style={{ ...inp, background: '#f7f7f3', color: 'var(--color-text-secondary)', fontWeight: 600 }}>{masjid?.name ?? '—'}</div>
             </Field>
-            <Field label="Fund *">
+            <Field label={`${l('Fund', 'நிதி', 'අරමුදල')} *`}>
               <select name="fund_id" required style={inp}>
-                <option value="">Select fund…</option>
+                <option value="">{l('Select fund…', 'நிதியைத் தேர்ந்தெடு…', 'අරමුදල තෝරන්න…')}</option>
                 {(funds ?? []).map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
             </Field>
-            <Field label="Category *">
+            <Field label={`${l('Category', 'வகை', 'කාණ්ඩය')} *`}>
               <select name="category" required style={inp}>
-                {CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                {CATEGORIES.map(([v, lbl]) => <option key={v} value={v}>{lbl}</option>)}
               </select>
             </Field>
-            <Field label="Amount (LKR) *">
+            <Field label={`${l('Amount (LKR)', 'தொகை (LKR)', 'මුදල (LKR)')} *`}>
               <input name="amount" type="number" min={1} step="any" required style={inp} />
             </Field>
-            <Field label="Date *">
+            <Field label={`${l('Date', 'திகதி', 'දිනය')} *`}>
               <input name="expense_date" type="date" required style={inp} defaultValue={new Date().toISOString().split('T')[0]} />
             </Field>
-            <Field label="Paid To">
-              <input name="paid_to" style={inp} placeholder="Vendor / person name" />
+            <Field label={l('Paid To', 'பெறுநர்', 'ගෙවූ අය')}>
+              <input name="paid_to" style={inp} placeholder={l('Vendor / person name', 'விற்பனையாளர் / நபர் பெயர்', 'සැපයුම්කරු / පුද්ගල නම')} />
             </Field>
-            <Field label="Payment Method">
+            <Field label={l('Payment Method', 'கட்டண முறை', 'ගෙවීමේ ක්‍රමය')}>
               <select name="method" style={inp}>
                 <option value="">—</option>
-                <option value="cash">Cash</option>
-                <option value="bank_transfer">Bank Transfer</option>
-                <option value="cheque">Cheque</option>
+                <option value="cash">{l('Cash', 'பணம்', 'මුදල්')}</option>
+                <option value="bank_transfer">{l('Bank Transfer', 'வங்கி பரிமாற்றம்', 'බැංකු හුවමාරුව')}</option>
+                <option value="cheque">{l('Cheque', 'காசோலை', 'චෙක්පත')}</option>
               </select>
             </Field>
-            <Field label="Status">
+            <Field label={t('mem_status')}>
               <select name="status" style={inp}>
-                <option value="pending">Pending approval</option>
-                <option value="approved">Approve now</option>
+                <option value="pending">{l('Pending approval', 'அங்கீகாரம் நிலுவை', 'අනුමැතිය පොරොත්තු')}</option>
+                <option value="approved">{l('Approve now', 'இப்போது அங்கீகரி', 'දැන් අනුමත කරන්න')}</option>
               </select>
             </Field>
           </div>
-          <Field label="Notes" style={{ marginTop: 8 }}>
-            <textarea name="notes" style={{ ...inp, height: 70, resize: 'vertical' }} placeholder="Optional notes" />
+          <Field label={l('Notes', 'குறிப்புகள்', 'සටහන්')} style={{ marginTop: 8 }}>
+            <textarea name="notes" style={{ ...inp, height: 70, resize: 'vertical' }} placeholder={l('Optional notes', 'விருப்பக் குறிப்புகள்', 'විකල්ප සටහන්')} />
           </Field>
         </Card>
 
-        <Card title="Bill / Receipt Attachment">
-          <Field label="Upload Bill (image or PDF)">
+        <Card title={l('Bill / Receipt Attachment', 'பில் / ரசீது இணைப்பு', 'බිල්පත / රිසිට්පත')}>
+          <Field label={l('Upload Bill (image or PDF)', 'பில்லை பதிவேற்று (படம் அல்லது PDF)', 'බිල්පත උඩුගත කරන්න (පින්තූරය හෝ PDF)')}>
             <input name="bill" type="file" accept="image/*,.pdf" style={{ fontSize: 14 }} />
           </Field>
         </Card>
 
         <div style={{ display: 'flex', gap: 12 }}>
-          <button type="submit" style={submitBtn}>Save Expense</button>
-          <Link href="/expenses" style={cancelBtn}>Cancel</Link>
+          <button type="submit" style={submitBtn}>{t('btn_save')}</button>
+          <Link href="/expenses" style={cancelBtn}>{t('btn_cancel')}</Link>
         </div>
       </form>
     </div>

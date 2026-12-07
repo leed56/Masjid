@@ -4,6 +4,7 @@ import { useState, useTransition, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { MONTH_NAMES } from '@masjidhub/config'
 import { formatLKR } from '@masjidhub/utils'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 
 interface UnpaidMonth { year: number; month: number; amount_due: number; amount_paid: number }
 
@@ -20,6 +21,7 @@ interface Props {
 
 export function CollectForm({ action, members, funds, masjids, preselectedMemberId, preselectedYear, preselectedMonth, initialUnpaidMonths }: Props) {
   const [pending, startTransition] = useTransition()
+  const { t, l } = useLanguage()
   const [memberId, setMemberId]     = useState(preselectedMemberId ?? '')
   const [masjidId, setMasjidId]     = useState(masjids[0]?.id ?? '')
   const [amount, setAmount]         = useState('')
@@ -71,9 +73,9 @@ export function CollectForm({ action, members, funds, masjids, preselectedMember
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <Card title="Member">
+      <Card title={l('Member', 'உறுப்பினர்', 'සාමාජිකයා')}>
         {masjids.length > 1 ? (
-          <Field label="Masjid *">
+          <Field label={`${l('Masjid', 'மஸ்ஜித்', 'මස්ජිදය')} *`}>
             <select name="masjid_id" required style={inp} value={masjidId} onChange={e => setMasjidId(e.target.value)}>
               {masjids.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
@@ -81,9 +83,9 @@ export function CollectForm({ action, members, funds, masjids, preselectedMember
         ) : (
           <input type="hidden" name="masjid_id" value={masjidId} />
         )}
-        <Field label="Member *">
+        <Field label={`${l('Member', 'உறுப்பினர்', 'සාමාජිකයා')} *`}>
           <select name="member_id" required style={inp} value={memberId} onChange={e => setMemberId(e.target.value)}>
-            <option value="">Select member…</option>
+            <option value="">{l('Select member…', 'உறுப்பினரைத் தேர்ந்தெடு…', 'සාමාජිකයා තෝරන්න…')}</option>
             {members.filter(m => m.masjid_id === masjidId).map(m => (
               <option key={m.id} value={m.id}>{m.full_name} ({m.member_code}) — {m.area}</option>
             ))}
@@ -91,13 +93,13 @@ export function CollectForm({ action, members, funds, masjids, preselectedMember
         </Field>
         {selectedMember && (
           <div style={{ background: 'var(--color-light-cream)', borderRadius: 8, padding: '10px 14px', fontSize: 13 }}>
-            Monthly fee: <strong>{formatLKR(selectedMember.monthly_fee_amount)}</strong>
+            {t('mem_monthly_fees')}: <strong>{formatLKR(selectedMember.monthly_fee_amount)}</strong>
           </div>
         )}
       </Card>
 
       {unpaidMonths.length > 0 && (
-        <Card title="Select Months to Mark as Paid">
+        <Card title={l('Select Months to Mark as Paid', 'செலுத்திய மாதங்களைத் தேர்ந்தெடு', 'ගෙවූ මාස තෝරන්න')}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {unpaidMonths.map(f => {
               const ym = `${f.year}-${String(f.month).padStart(2, '0')}`
@@ -127,30 +129,30 @@ export function CollectForm({ action, members, funds, masjids, preselectedMember
         </Card>
       )}
 
-      <Card title="Payment Details">
+      <Card title={l('Payment Details', 'கொடுப்பனவு விவரங்கள்', 'ගෙවීම් විස්තර')}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-          <Field label="Amount (LKR) *">
+          <Field label={`${l('Amount (LKR)', 'தொகை (LKR)', 'මුදල (LKR)')} *`}>
             <input name="amount" type="number" min={1} step="any" required style={inp} value={amount} onChange={e => setAmount(e.target.value)} />
           </Field>
-          <Field label="Date *">
+          <Field label={`${l('Date', 'திகதி', 'දිනය')} *`}>
             <input name="payment_date" type="date" required style={inp} defaultValue={new Date().toISOString().split('T')[0]} />
           </Field>
-          <Field label="Fund *">
+          <Field label={`${l('Fund', 'நிதி', 'අරමුදල')} *`}>
             <select name="fund_id" required style={inp} defaultValue={monthlyFund?.id ?? ''}>
               {masjidFunds.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
           </Field>
-          <Field label="Notes">
-            <input name="notes" style={inp} placeholder="Optional" />
+          <Field label={l('Notes', 'குறிப்புகள்', 'සටහන්')}>
+            <input name="notes" style={inp} placeholder={l('Optional', 'விருப்பம்', 'විකල්ප')} />
           </Field>
         </div>
       </Card>
 
       <div style={{ display: 'flex', gap: 12 }}>
         <button type="submit" disabled={pending} style={submitBtn}>
-          {pending ? 'Saving…' : 'Record & Generate Receipt'}
+          {pending ? t('gen_saving') : l('Record & Generate Receipt', 'பதிவு செய்து ரசீது உருவாக்கு', 'සටහන් කර රිසිට්පත සාදන්න')}
         </button>
-        <a href="/payments" style={cancelBtn}>Cancel</a>
+        <a href="/payments" style={cancelBtn}>{t('btn_cancel')}</a>
       </div>
     </form>
   )
