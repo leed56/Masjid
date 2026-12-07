@@ -50,7 +50,7 @@ export default async function MemberDetailPage({ params }: { params: { id: strin
   ].filter(Boolean)
 
   return (
-    <div style={{ maxWidth: 900 }}>
+    <div style={{ maxWidth: 1160 }}>
 
       {/* ── Header ── */}
       <div style={{ background: 'white', borderRadius: 14, padding: '20px 24px', marginBottom: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>

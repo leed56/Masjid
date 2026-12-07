@@ -10,7 +10,7 @@ export default async function ImportPage() {
     .from('masjid_areas').select('name').eq('masjid_id', masjidId).order('sort_order')
 
   return (
-    <div style={{ maxWidth: 900 }}>
+    <div style={{ maxWidth: 1160 }}>
       <div style={{ marginBottom: 24 }}>
         <Link href="/members" style={{ color: 'var(--color-text-secondary)', fontSize: 13, textDecoration: 'none' }}>← Members</Link>
         <h1 style={{ fontSize: 22, fontWeight: 800, marginTop: 6, marginBottom: 4 }}>Import Members from CSV</h1>

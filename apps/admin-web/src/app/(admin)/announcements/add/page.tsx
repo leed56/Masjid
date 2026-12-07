@@ -37,7 +37,7 @@ export default async function AddAnnouncementPage() {
   ]
 
   return (
-    <div style={{ maxWidth: 720 }}>
+    <div style={{ maxWidth: 1080 }}>
       <Link href="/announcements" style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>← {t('nav_announcements')}</Link>
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 24px' }}>{l('Create Announcement', 'புதிய அறிவிப்பு', 'නව නිවේදනයක් සාදන්න')}</h1>
 

@@ -21,7 +21,7 @@ export default async function EditStaffPage({ params }: { params: { id: string }
   if (!s) notFound()
 
   return (
-    <div style={{ maxWidth: 560 }}>
+    <div style={{ maxWidth: 760 }}>
       <Link href="/staff" style={{ color: 'var(--color-text-secondary)', fontSize: 13, textDecoration: 'none' }}>← Staff</Link>
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 20px' }}>Edit {s.full_name}</h1>
 

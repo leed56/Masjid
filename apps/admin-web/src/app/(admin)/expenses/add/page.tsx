@@ -40,7 +40,7 @@ export default async function AddExpensePage() {
   const masjid = (allMasjids ?? []).find(m => m.id === mid)
 
   return (
-    <div style={{ maxWidth: 640 }}>
+    <div style={{ maxWidth: 1040 }}>
       <Link href="/expenses" style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>← {t('nav_expenses')}</Link>
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 24px' }}>{l('Add Expense', 'செலவு சேர்', 'වියදමක් එක් කරන්න')}</h1>
 

@@ -38,7 +38,7 @@ export default function MembershipLetterPage() {
   }
 
   return (
-    <div style={{ maxWidth: 560 }}>
+    <div style={{ maxWidth: 880 }}>
       <Link href="/letters" style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>← Letters</Link>
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 4px' }}>Membership Attestation Letter</h1>
       <p style={{ color: 'var(--color-text-secondary)', fontSize: 14, marginBottom: 24 }}>

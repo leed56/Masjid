@@ -12,7 +12,7 @@ export default async function SettingsPage() {
   const m = (mRow as any) ?? {}
 
   return (
-    <div style={{ maxWidth: 780 }}>
+    <div style={{ maxWidth: 1120 }}>
       <div style={{ marginBottom: 28 }}>
         <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>{t('set_profile')}</h1>
         <p style={{ fontSize: 14, color: 'var(--color-text-secondary)', margin: 0 }}>

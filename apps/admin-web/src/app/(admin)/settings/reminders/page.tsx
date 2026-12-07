@@ -36,7 +36,7 @@ export default async function ReminderSettingsPage() {
   ).length
 
   return (
-    <div style={{ maxWidth: 760 }}>
+    <div style={{ maxWidth: 1080 }}>
       <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>Email Reminders</h1>
       <p style={{ fontSize: 14, color: 'var(--color-text-secondary)', marginBottom: 28 }}>
         Automated monthly fee reminders sent to unpaid members via email.

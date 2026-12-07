@@ -26,7 +26,7 @@ export default async function SlipReviewPage({ params }: { params: { id: string 
     .order('year').order('month')
 
   return (
-    <div style={{ maxWidth: 900 }}>
+    <div style={{ maxWidth: 1160 }}>
       <Link href="/slips" style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>← Back to Slips</Link>
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 24px' }}>Review Slip</h1>
 

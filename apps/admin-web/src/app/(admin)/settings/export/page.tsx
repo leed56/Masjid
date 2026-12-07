@@ -21,7 +21,7 @@ export default async function ExportPage() {
   const stats = { members: members ?? 0, fees: fees ?? 0, payments: payments ?? 0, expenses: expenses ?? 0 }
 
   return (
-    <div style={{ maxWidth: 680 }}>
+    <div style={{ maxWidth: 1080 }}>
       <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>{l('Data Export', 'தரவு ஏற்றுமதி', 'දත්ත අපනයනය')}</h1>
       <p style={{ fontSize: 14, color: 'var(--color-text-secondary)', marginBottom: 28 }}>
         {l(

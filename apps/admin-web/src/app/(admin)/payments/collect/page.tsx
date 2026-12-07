@@ -35,7 +35,7 @@ export default async function CollectPage({
   }
 
   return (
-    <div style={{ maxWidth: 640 }}>
+    <div style={{ maxWidth: 1040 }}>
       <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 24 }}>{l('Record Cash Payment', 'பண கொடுப்பனவு பதிவு', 'මුදල් ගෙවීමක් සටහන් කරන්න')}</h1>
       <CollectForm
         action={recordCashPayment}

@@ -29,7 +29,7 @@ export default async function PaySalaryPage({
   const monthLabel = `${MONTH_NAMES[month - 1]} ${year}`
 
   return (
-    <div style={{ maxWidth: 560 }}>
+    <div style={{ maxWidth: 760 }}>
       <Link href="/salaries" style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>← Salaries</Link>
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 4px' }}>Pay Salary</h1>
       <p style={{ color: 'var(--color-text-secondary)', marginBottom: 24, fontSize: 14 }}>

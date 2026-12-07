@@ -8,7 +8,7 @@ export default async function AddStaffPage() {
   const { data: masjids } = await getMyMasjids('id, name')
 
   return (
-    <div style={{ maxWidth: 580 }}>
+    <div style={{ maxWidth: 760 }}>
       <Link href="/salaries" style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>← Salaries</Link>
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 24px' }}>Add Staff Member</h1>
 

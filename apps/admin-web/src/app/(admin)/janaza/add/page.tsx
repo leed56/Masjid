@@ -20,7 +20,7 @@ export default async function AddJanazaPage() {
   const defaultJanazaTime = defaultDateTime.toISOString().slice(0, 16)
 
   return (
-    <div style={{ maxWidth: 680 }}>
+    <div style={{ maxWidth: 1040 }}>
       <Link href="/janaza" style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>← {t('nav_janaza')}</Link>
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 4px' }}>{l('New Janaza Announcement', 'புதிய ஜனாஸா அறிவிப்பு', 'නව ජනාසා නිවේදනය')}</h1>
       <p style={{ color: 'var(--color-text-secondary)', fontSize: 13, marginBottom: 24 }}>Inna lillahi wa inna ilayhi raji&apos;un</p>

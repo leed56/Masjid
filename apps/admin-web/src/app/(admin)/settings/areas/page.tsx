@@ -36,7 +36,7 @@ export default async function AreasSettingsPage() {
     .eq('status', 'active')
 
   return (
-    <div style={{ maxWidth: 620 }}>
+    <div>
       <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>{t('mem_manage_areas')}</h1>
       <p style={{ color: 'var(--color-text-secondary)', fontSize: 14, marginBottom: 24 }}>
         {l(
@@ -46,13 +46,14 @@ export default async function AreasSettingsPage() {
         )}
       </p>
 
-      <div style={{ display: 'flex', gap: 12, marginBottom: 24 }}>
+      <div className="grid-3" style={{ marginBottom: 24 }}>
         <StatChip label={l('Areas defined', 'வரையறுக்கப்பட்ட பகுதிகள்', 'නිර්වචනය කළ ප්‍රදේශ')} value={(areas ?? []).length} color="var(--color-deep-teal)" />
         <StatChip label={l('Members assigned', 'ஒதுக்கப்பட்ட உறுப்பினர்கள்', 'පවරා ඇති සාමාජිකයන්')} value={totalAssigned} color="var(--color-primary-green)" />
         <StatChip label={l('Not yet assigned', 'ஒதுக்கப்படாதவர்கள்', 'තවම පවරා නැති')} value={(totalMembers ?? 0) - totalAssigned} color="var(--color-warning)" />
       </div>
 
-      <div style={{ background: 'white', borderRadius: 12, overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.06)', marginBottom: 20 }}>
+      <div className="form-split">
+        <div style={{ background: 'white', borderRadius: 12, overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
         {(areas ?? []).length === 0 ? (
           <div style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-secondary)' }}>
             <div style={{ fontSize: 32, marginBottom: 8 }}>🗺️</div>
@@ -131,6 +132,7 @@ export default async function AreasSettingsPage() {
             'ඉඟිය: එකතු කරන්නන් යන අනුපිළිවෙලට ප්‍රදේශ එක් කරන්න — ඉහත ▲▼ බොත්තම් මගින් ඕනෑම වේලාවක පිළිවෙල වෙනස් කළ හැක.'
           )}
         </div>
+      </div>
       </div>
     </div>
   )

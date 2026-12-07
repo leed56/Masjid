@@ -22,7 +22,7 @@ export default async function EditBoardMemberPage({ params }: { params: { id: st
   if (!m) notFound()
 
   return (
-    <div style={{ maxWidth: 480 }}>
+    <div style={{ maxWidth: 760 }}>
       <Link href="/board" style={{ color: 'var(--color-text-secondary)', fontSize: 13, textDecoration: 'none' }}>← Board &amp; Committee</Link>
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 20px' }}>Edit {m.name}</h1>
 

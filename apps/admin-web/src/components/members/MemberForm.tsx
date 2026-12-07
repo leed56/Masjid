@@ -28,7 +28,7 @@ export function MemberForm({ action, masjids, families, areas, defaultValues: dv
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ maxWidth: 720 }}>
+    <form onSubmit={handleSubmit} style={{ maxWidth: 1080 }}>
 
       <Section title={l('Masjid & Identity', 'மஸ்ஜித் & அடையாளம்', 'මස්ජිදය සහ හඳුනාගැනීම')}>
         <div style={grid2}>

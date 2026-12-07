@@ -95,7 +95,7 @@ export default async function RamadanPage({
         </details>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 820 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {selectedProgram ? (
             <>
               <Card title={`${selectedProgram.gregorian_year} Program Details`}>

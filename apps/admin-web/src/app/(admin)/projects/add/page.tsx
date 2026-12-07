@@ -16,7 +16,7 @@ export default async function AddProjectPage() {
   const { data: funds } = await supabase.from('funds').select('id, name, masjid_id').eq('masjid_id', mid).eq('status', 'active')
 
   return (
-    <div style={{ maxWidth: 640 }}>
+    <div style={{ maxWidth: 1040 }}>
       <Link href="/projects" style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>← {t('nav_projects')}</Link>
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 24px' }}>{l('New Development Project', 'புதிய வளர்ச்சித் திட்டம்', 'නව සංවර්ධන ව්‍යාපෘතිය')}</h1>
 

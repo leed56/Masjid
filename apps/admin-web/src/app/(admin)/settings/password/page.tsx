@@ -53,7 +53,7 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <div style={{ maxWidth: 440 }}>
+    <div style={{ maxWidth: 640 }}>
       <Link href="/settings" style={{ color: 'var(--color-text-secondary)', fontSize: 13, textDecoration: 'none' }}>← {t('nav_settings')}</Link>
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: '8px 0 4px' }}>{l('Change Password', 'கடவுச்சொல் மாற்று', 'මුරපදය වෙනස් කරන්න')}</h1>
       <p style={{ color: 'var(--color-text-secondary)', fontSize: 14, marginBottom: 22 }}>

@@ -34,7 +34,7 @@ export default async function BranchesPage({ searchParams }: { searchParams: { e
   }
 
   return (
-    <div style={{ maxWidth: 760 }}>
+    <div>
       <div className="prm-head">
         <div>
           <div className="prm-eyebrow">{t('nav_settings')}</div>
