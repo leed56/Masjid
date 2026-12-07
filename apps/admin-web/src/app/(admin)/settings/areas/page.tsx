@@ -40,9 +40,9 @@ export default async function AreasSettingsPage() {
       <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>{t('mem_manage_areas')}</h1>
       <p style={{ color: 'var(--color-text-secondary)', fontSize: 14, marginBottom: 24 }}>
         {l(
-          `Define how ${masjidName} divides its community — by road, block, apartment, or any grouping you use.`,
-          `${masjidName} சமூகத்தைப் பிரிக்கும் பகுதிகளை (வீதி, தொகுதி, அடுக்குமாடி) இங்கே வரையறுக்கவும்.`,
-          `${masjidName} ප්‍රජාව බෙදා ඇති ප්‍රදේශ (පාර, කලාපය, මහල් නිවාස) මෙහි සකසන්න.`
+          `Define how ${masjidName} organizes its mahalla areas — by road, block, apartment, or any grouping you use.`,
+          `${masjidName} மஹல்லா பகுதிகளை (வீதி, தொகுதி, அடுக்குமாடி) இங்கே அமைக்கவும். உறுப்பினர்களைப் பதிவு செய்யும்போது பகுதியை ஒதுக்கலாம்.`,
+          `${masjidName} මහල්ලා ප්‍රදේශ (පාර, කලාපය, මහල් නිවාස) මෙහි සකසන්න. සාමාජිකයන් ලියාපදිංචි කරන විට ප්‍රදේශය පවරා දිය හැක.`
         )}
       </p>
 
